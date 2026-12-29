@@ -40,8 +40,6 @@ export interface ValidationInputPenebusan {
   mt: string;
   karung: number;
   minKarung: number;
-  maksKarungPerHari: number;
-  sudahTebusHariIni: number;
   sisaJatahAnggota: number;
   sisaJatahKelompok: number | null;
 }
@@ -60,11 +58,6 @@ export function validasiAturanPenebusan(input: ValidationInputPenebusan): string
   }
   if (!Number.isInteger(input.karung) || input.karung < input.minKarung) {
     errors.push(`Jumlah karung harus bilangan bulat minimal ${input.minKarung}.`);
-  }
-  if (input.sudahTebusHariIni + input.karung > input.maksKarungPerHari) {
-    errors.push(
-      `Maksimal ${input.maksKarungPerHari} karung per anggota per hari. Sudah tercatat ${input.sudahTebusHariIni}.`
-    );
   }
   if (input.karung > input.sisaJatahAnggota) {
     errors.push(`Melebihi sisa jatah anggota (${input.sisaJatahAnggota} karung).`);

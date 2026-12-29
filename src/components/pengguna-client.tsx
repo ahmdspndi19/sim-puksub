@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@/components/ui/toast";
 import * as React from "react";
 import { UserPlus, Edit2 } from "lucide-react";
 import type { Profile, UserRole } from "@/lib/types";
@@ -97,20 +98,22 @@ export function PenggunaClient({
         </Button>
       </div>
 
-      {msg && (
-        <div
-          className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            msg.type === "ok"
-              ? "bg-[#dcfce7] text-[#166534]"
-              : "bg-[#fee2e2] text-[#991b1b]"
-          }`}
-        >
-          {msg.text}
-        </div>
-      )}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       <Card>
-        <div className="overflow-x-auto">
+        <>
+        <div className="divide-y divide-[#e8ede5] md:hidden">
+            {users.map((u) => (
+              <div key={u.id} className="flex items-center justify-between gap-2 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="font-semibold">{u.nama}{u.id === currentUserId ? " (Anda)" : ""}</div>
+                  <div className="text-[#5b6b56]">{u.username} · {u.peran} · {u.aktif ? "Aktif" : "Nonaktif"}</div>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => openEdit(u)}>Ubah / Reset</Button>
+              </div>
+            ))}
+          </div>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -148,6 +151,7 @@ export function PenggunaClient({
             </tbody>
           </table>
         </div>
+        </>
       </Card>
 
       <Modal

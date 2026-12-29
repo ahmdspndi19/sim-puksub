@@ -39,7 +39,8 @@ Jalankan migrasi di Supabase SQL Editor atau lewat Supabase CLI:
 
 1. `supabase/migrations/20260101000000_init_pupuktani.sql`
 2. `supabase/migrations/20260101000001_rpc_functions.sql`
-3. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
+3. `supabase/migrations/20261229000100_penebusan_ringkas.sql` dan `20261229000200_hapus_batas_harian.sql`
+4. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
 
 Di dashboard Supabase → **Authentication → Providers → Email**:
 - Matikan **Allow new users to sign up** (tidak ada pendaftaran publik).

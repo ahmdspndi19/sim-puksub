@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@/components/ui/toast";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
@@ -79,17 +80,7 @@ export function KasClient({
         </p>
       </div>
 
-      {msg && (
-        <div
-          className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            msg.type === "ok"
-              ? "bg-[#dcfce7] text-[#166534]"
-              : "bg-[#fee2e2] text-[#991b1b]"
-          }`}
-        >
-          {msg.text}
-        </div>
-      )}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       {/* Ringkasan per pos */}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -199,7 +190,22 @@ export function KasClient({
         {rowsWithSaldo.length === 0 ? (
           <p className="py-6 text-center text-sm text-[#5b6b56]">Belum ada transaksi kas.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-[#e8ede5] md:hidden">
+              {rowsWithSaldo.map((it) => (
+                <div key={it.id} className="py-3 text-sm">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#5b6b56]">{formatTanggal(it.tanggal)} · {it.pos}</span>
+                    <span className={`font-bold ${it.tipe === "keluar" ? "text-[#a12622]" : "text-[#166534]"}`}>
+                      {it.tipe === "keluar" ? "−" : "+"}{formatRupiah(it.jumlah)}
+                    </span>
+                  </div>
+                  <div>{it.keterangan}</div>
+                  <div className="text-right text-[#5b6b56]">Saldo pos {formatRupiah(it.saldoBerjalan)}</div>
+                </div>
+              ))}
+            </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -233,6 +239,7 @@ export function KasClient({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
     </div>

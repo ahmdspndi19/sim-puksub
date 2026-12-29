@@ -30,7 +30,6 @@ export interface Pengaturan {
   het_npk: number;
   tambahan: number;
   min_karung: number;
-  maks_karung_per_hari: number;
 }
 
 export interface AnggotaRingkas {

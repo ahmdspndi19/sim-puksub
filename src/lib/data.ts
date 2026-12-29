@@ -51,7 +51,6 @@ export async function getPengaturan(tahun: number): Promise<Pengaturan> {
     het_npk: 92000,
     tambahan: 20000,
     min_karung: 1,
-    maks_karung_per_hari: 5,
   };
 }
 

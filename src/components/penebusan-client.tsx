@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@/components/ui/toast";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -78,6 +79,10 @@ export function PenebusanClient({
   const [konfUang, setKonfUang] = React.useState(false);
   const [konfBarang, setKonfBarang] = React.useState(false);
   const [batalLoading, setBatalLoading] = React.useState(false);
+
+  const [filterBuka, setFilterBuka] = React.useState(false);
+  const extra = filterBuka ? "" : "hidden lg:block";
+  const jumlahFilter = [filterJenis, filterMt, tglMulai, tglSelesai].filter(Boolean).length;
 
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -193,6 +198,17 @@ export function PenebusanClient({
   const bolehKas = canPerform(role, "kas") && !terkunci;
   const bolehStok = canPerform(role, "stok") && !terkunci;
 
+  const bolehBatal = (t: TransaksiDetail) =>
+    !t.dibatalkan_pada && canPerform(role, "batalkan") && !terkunci &&
+    (t.status_terima !== "Sudah" || canPerform(role, "batalkan_sudah_terima"));
+
+  function bukaBatal(t: TransaksiDetail) {
+    setBatalTarget(t);
+    setAlasanBatal("");
+    setKonfUang(false);
+    setKonfBarang(false);
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -208,18 +224,7 @@ export function PenebusanClient({
         </div>
       )}
 
-      {msg && (
-        <div
-          role="status"
-          className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            msg.type === "ok"
-              ? "bg-[#dcfce7] text-[#166534]"
-              : "bg-[#fee2e2] text-[#991b1b]"
-          }`}
-        >
-          {msg.text}
-        </div>
-      )}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       <div className="flex gap-2" role="tablist">
         {([["transaksi", "Penebusan"], ["ambil", `Belum Diambil (${new Set(transaksi.filter((t) => !t.dibatalkan_pada && t.status_bayar === "Sudah" && t.status_terima !== "Sudah").map((t) => t.anggota_id)).size})`]] as const).map(([id, label]) => (
@@ -272,7 +277,13 @@ export function PenebusanClient({
               className="pl-9"
             />
           </div>
+          <Button type="button" variant="outline" className="lg:hidden" aria-expanded={filterBuka}
+            onClick={() => setFilterBuka((v) => !v)}>
+            {filterBuka ? "Tutup filter" : `Filter lain${jumlahFilter ? ` (${jumlahFilter})` : ""}`}
+          </Button>
           <Select
+            className={extra}
+            aria-label="Jenis"
             value={filterJenis}
             onChange={(e) => {
               setFilterJenis(e.target.value);
@@ -284,6 +295,8 @@ export function PenebusanClient({
             <option value="NPK">NPK</option>
           </Select>
           <Select
+            className={extra}
+            aria-label="Musim tanam"
             value={filterMt}
             onChange={(e) => {
               setFilterMt(e.target.value);
@@ -308,7 +321,7 @@ export function PenebusanClient({
             <option value="selesai">Selesai</option>
             <option value="batal">Dibatalkan</option>
           </Select>
-          <div className="grid grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-2 lg:col-span-3">
+          <div className={`${filterBuka ? "grid" : "hidden lg:grid"} grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3`}>
             <Input
               type="date"
               value={tglMulai}
@@ -425,19 +438,10 @@ export function PenebusanClient({
                             >
                               <Eye className="h-4 w-4 text-[#1f4d2e]" />
                             </Link>
-                            {!isBatal &&
-                              canPerform(role, "batalkan") &&
-                              !terkunci &&
-                              (t.status_terima !== "Sudah" ||
-                                canPerform(role, "batalkan_sudah_terima")) && (
+                            {bolehBatal(t) && (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setBatalTarget(t);
-                                    setAlasanBatal("");
-                                    setKonfUang(false);
-                                    setKonfBarang(false);
-                                  }}
+                                  onClick={() => bukaBatal(t)}
                                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#fca5a5] text-[#a12622] hover:bg-[#fee2e2]"
                                   title="Batalkan"
                                 >
@@ -530,8 +534,13 @@ export function PenebusanClient({
                           className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#b9c4b3] px-3 text-sm font-medium"
                         >
                           <Printer className="h-4 w-4" />
-                          Detail / Cetak
+                          Detail
                         </Link>
+                        {bolehBatal(t) && (
+                          <Button size="sm" variant="outline" className="text-[#a12622]" onClick={() => bukaBatal(t)}>
+                            Batalkan
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>

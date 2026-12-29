@@ -67,28 +67,10 @@ describe("Aturan bisnis PupukTani", () => {
       mt: "MT 1",
       karung: 1,
       minKarung: 1,
-      maksKarungPerHari: 5,
-      sudahTebusHariIni: 0,
       sisaJatahAnggota: 5,
       sisaJatahKelompok: 50,
     });
     expect(errs.length).toBeGreaterThan(0);
-  });
-
-  it("menolak penebusan melebihi batas harian", () => {
-    const errs = validasiAturanPenebusan({
-      tahun: 2026,
-      tanggal: "2026-05-01",
-      jenis: "UREA",
-      mt: "MT 1",
-      karung: 3,
-      minKarung: 1,
-      maksKarungPerHari: 5,
-      sudahTebusHariIni: 3,
-      sisaJatahAnggota: 10,
-      sisaJatahKelompok: 50,
-    });
-    expect(errs.some((e) => e.includes("Maksimal 5 karung"))).toBe(true);
   });
 
   it("menolak penebusan melebihi sisa jatah anggota", () => {
@@ -99,8 +81,6 @@ describe("Aturan bisnis PupukTani", () => {
       mt: "MT 2",
       karung: 4,
       minKarung: 1,
-      maksKarungPerHari: 5,
-      sudahTebusHariIni: 0,
       sisaJatahAnggota: 2,
       sisaJatahKelompok: 50,
     });
@@ -115,8 +95,6 @@ describe("Aturan bisnis PupukTani", () => {
       mt: "MT 2",
       karung: 3,
       minKarung: 1,
-      maksKarungPerHari: 5,
-      sudahTebusHariIni: 0,
       sisaJatahAnggota: 10,
       sisaJatahKelompok: 2,
     });

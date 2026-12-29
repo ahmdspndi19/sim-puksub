@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createClient } from "@/lib/supabase/client";
 import { hitungHargaPenebusan } from "@/lib/business";
-import { formatRupiah, todayWita } from "@/lib/utils";
+import { formatRupiah, formatTanggal, todayWita } from "@/lib/utils";
 import { Button, Card, Input, Label, Select } from "@/components/ui/primitives";
 import type { AnggotaRingkas, MusimTanam, Pengaturan } from "@/lib/types";
 
@@ -129,6 +129,10 @@ export function PenebusanForm({
               {jumlah("UREA", urea, setUrea, dipilih.urea_sisa)}
               {jumlah("NPK", npk, setNpk, dipilih.npk_sisa)}
             </div>
+            <details>
+              <summary className="cursor-pointer py-2 text-sm font-medium text-[#1f4d2e]">
+                {mt}, {formatTanggal(tanggal)} (ubah)
+              </summary>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="tebus-mt">Musim Tanam</Label>
@@ -144,12 +148,14 @@ export function PenebusanForm({
                   onChange={(e) => setTanggal(e.target.value)} />
               </div>
             </div>
+            </details>
             <details>
               <summary className="cursor-pointer py-2 text-sm font-medium text-[#1f4d2e]">Tambah keterangan</summary>
               <Input aria-label="Keterangan" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
             </details>
+            <div className="sticky bottom-[60px] space-y-2 border-t border-[#e8ede5] bg-white py-2 md:static">
             <div className="text-lg font-bold text-[#1f4d2e]">Total: {formatRupiah(total)}</div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 [&>button]:flex-1">
               {bolehLunas && (
                 <Button type="button" disabled={!siap} onClick={() => simpan(true)}>
                   {saving ? "Menyimpan..." : "Simpan & Lunas"}
@@ -158,6 +164,7 @@ export function PenebusanForm({
               <Button type="button" variant="outline" disabled={!siap} onClick={() => simpan(false)}>
                 Simpan (belum bayar)
               </Button>
+            </div>
             </div>
           </>
         )}

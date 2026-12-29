@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@/components/ui/toast";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -210,6 +211,7 @@ export function AnggotaClient({
   }
 
   async function toggleAktif(a: AnggotaRingkas) {
+    if (a.aktif && !confirm(`Nonaktifkan ${a.nama}?`)) return;
     const { error } = await supabase
       .from("anggota")
       .update({ aktif: !a.aktif })
@@ -332,26 +334,17 @@ export function AnggotaClient({
         )}
       </div>
 
-      {msg && (
-        <div
-          className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            msg.type === "ok"
-              ? "bg-[#dcfce7] text-[#166534]"
-              : "bg-[#fee2e2] text-[#991b1b]"
-          }`}
-        >
-          {msg.text}
-        </div>
-      )}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       {/* Jatah Kelompok */}
       <Card>
-        <h2 className="mb-3 text-base font-bold text-[#1d2a1a]">
-          Jatah Kelompok Tani ({tahun})
-        </h2>
+        <details>
+        <summary className="cursor-pointer py-1 text-base font-bold text-[#1d2a1a]">
+          Jatah Kelompok: UREA {jatahKelompok?.urea_karung ?? 0}, NPK {jatahKelompok?.npk_karung ?? 0}
+        </summary>
         <form
           onSubmit={handleSimpanKelompok}
-          className="grid gap-3 sm:grid-cols-3 sm:items-end"
+          className="mt-3 grid gap-3 sm:grid-cols-3 sm:items-end"
         >
           <div>
             <Label htmlFor="kel-urea">Urea (karung)</Label>
@@ -383,6 +376,7 @@ export function AnggotaClient({
             </Button>
           )}
         </form>
+        </details>
       </Card>
 
       {/* Daftar Anggota */}

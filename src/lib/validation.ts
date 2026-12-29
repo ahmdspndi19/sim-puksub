@@ -95,10 +95,6 @@ export const pengaturanSchema = z.object({
   het_npk: z.coerce.number().int().min(0),
   tambahan: z.coerce.number().int().min(0),
   min_karung: z.coerce.number().int().min(1),
-  maks_karung_per_hari: z.coerce.number().int().min(1),
-}).refine((d) => d.min_karung <= d.maks_karung_per_hari, {
-  message: "Minimal karung tidak boleh melebihi batas harian.",
-  path: ["min_karung"],
 });
 
 export const penggunaSchema = z.object({

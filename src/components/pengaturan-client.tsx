@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@/components/ui/toast";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Unlock, Plus } from "lucide-react";
@@ -92,17 +93,7 @@ export function PengaturanClient({
         </p>
       </div>
 
-      {msg && (
-        <div
-          className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            msg.type === "ok"
-              ? "bg-[#dcfce7] text-[#166534]"
-              : "bg-[#fee2e2] text-[#991b1b]"
-          }`}
-        >
-          {msg.text}
-        </div>
-      )}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       <Card>
         <h2 className="mb-3 text-base font-bold">Harga & Aturan Penebusan ({tahun})</h2>

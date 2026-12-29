@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@/components/ui/toast";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { PackagePlus, AlertTriangle } from "lucide-react";
@@ -74,17 +75,7 @@ export function StokClient({
         </p>
       </div>
 
-      {msg && (
-        <div
-          className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            msg.type === "ok"
-              ? "bg-[#dcfce7] text-[#166534]"
-              : "bg-[#fee2e2] text-[#991b1b]"
-          }`}
-        >
-          {msg.text}
-        </div>
-      )}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {(["UREA", "NPK"] as const).map((j) => {
@@ -192,7 +183,18 @@ export function StokClient({
         {masukList.length === 0 ? (
           <p className="py-6 text-center text-sm text-[#5b6b56]">Belum ada catatan stok masuk.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-[#e8ede5] md:hidden">
+              {masukList.map((m) => (
+                <div key={m.id} className="py-3 text-sm">
+                  <div className="flex justify-between gap-2 font-bold"><span>{m.jenis}</span><span>{m.karung} karung</span></div>
+                  <div>{m.pemasok}</div>
+                  <div className="text-[#5b6b56]">{formatTanggal(m.tanggal)}{m.no_dokumen ? ` · ${m.no_dokumen}` : ""}</div>
+                  {m.keterangan && <div className="text-[#5b6b56]">{m.keterangan}</div>}
+                </div>
+              ))}
+            </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -218,6 +220,7 @@ export function StokClient({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
     </div>
