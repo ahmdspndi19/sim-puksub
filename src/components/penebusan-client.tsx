@@ -446,7 +446,7 @@ export function PenebusanClient({
             <option value="selesai">Selesai</option>
             <option value="batal">Dibatalkan</option>
           </Select>
-          <div className="flex gap-1">
+          <div className="grid grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-2 lg:col-span-3">
             <Input
               type="date"
               value={tglMulai}

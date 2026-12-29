@@ -144,7 +144,7 @@ export function BerandaClient({
             <CheckCircle2 className="h-4 w-4 text-[#166534]" />
             Pembayaran Masuk
           </div>
-          <div className="mt-2 text-lg font-bold text-[#166534] sm:text-xl">
+          <div className="mt-2 text-lg font-bold break-words text-[#166534] sm:text-xl">
             {formatRupiah(sudahBayar)}
           </div>
         </Card>
@@ -153,7 +153,7 @@ export function BerandaClient({
             <AlertCircle className="h-4 w-4 text-[#a12622]" />
             Belum Dibayar
           </div>
-          <div className="mt-2 text-lg font-bold text-[#a12622] sm:text-xl">
+          <div className="mt-2 text-lg font-bold break-words text-[#a12622] sm:text-xl">
             {formatRupiah(belumBayar)}
           </div>
         </Card>
