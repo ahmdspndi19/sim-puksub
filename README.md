@@ -1,0 +1,87 @@
+# PupukTani — Sistem Pupuk Subsidi Kelompok Tani
+
+Migrasi dari Google Apps Script + Google Sheets ke **Next.js (App Router, TypeScript strict) + Tailwind CSS + Supabase (Postgres, Auth, RLS, Storage)**.
+
+## Fitur Utama
+
+- **Autentikasi & Peran (RBAC):** Login `username` + `password` (dipetakan ke `username@pupuktani.local`), 4 peran (`admin`, `bendahara`, `petugas`, `viewer`), rate limit 5x gagal = kunci 15 menit, wajib ganti password awal, dan hak akses diperiksa di server & RLS.
+- **Integritas Data Transaksional:** Semua mutasi penebusan, pembayaran, serah terima, pembatalan, kas, stok, jatah, dan reset dijalankan lewat RPC Postgres dengan `pg_advisory_xact_lock` per tahun sehingga aman dari race condition.
+- **Nomor Kuitansi Unik:** Format `KW-2026-0001` dari tabel counter per tahun (tidak pernah dipakai ulang).
+- **Keamanan NIK & Foto:** NIK disamarkan di level database (`v_anggota_safe` / `v_transaksi_detail`) untuk non-admin dan di `audit_log`. Foto serah terima dikompres ke JPEG (maks. 1280px, kualitas 0.7) dan disimpan di bucket privat dengan signed URL 5 menit.
+- **Backup & Reset Aman:** Backup JSON + Excel otomatis (Vercel Cron mingguan) dan manual ke bucket privat. Reset hanya menghapus tahun terpilih setelah backup berhasil dibuat.
+- **PWA & Responsif HP:** Tampilan hijau tani (`#1f4d2e`, `#3f7a4c`, `#f4f6f1`), navigasi bawah di HP, sidebar di desktop, indikator offline.
+
+## Catatan Penting Data RDKK 2026
+
+> File `legacy/DataRDKK.gs` di repositori ini ternyata berisi **duplikat dari `legacy/Index.html`** (bukan data RDKK NIK/luas/kg). Sesuai aturan, **tidak ada data NIK anggota fiktif yang dibuat**.
+>
+> Daftar 30 nama & jatah karung 2026 dari `legacy/JatahTulisan.gs` sudah tersedia di `scripts/import-legacy.ts` (`JATAH_TULISAN_2026`), termasuk penanda otomatis **Perlu Cek** untuk:
+> - **No 27 — Syamsuddin Satjan** (NPK diisi `3`, tidak terbaca jelas)
+> - **No 28 — Tahniar Syah** (NPK terbaca `1`)
+
+## 1. Persiapan Lokal
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+Isi variabel pada `.env.local`:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` *(hanya server, jangan beri prefix `NEXT_PUBLIC_`)*
+- `SEED_ADMIN_USERNAME`, `SEED_ADMIN_NAME`, `SEED_ADMIN_PASSWORD` *(min. 8 karakter)*
+- `CRON_SECRET` *(string acak panjang untuk cron backup mingguan)*
+
+## 2. Setup Database Supabase
+
+Jalankan migrasi di Supabase SQL Editor atau lewat Supabase CLI:
+
+1. `supabase/migrations/20260101000000_init_pupuktani.sql`
+2. `supabase/migrations/20260101000001_rpc_functions.sql`
+3. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
+
+Di dashboard Supabase → **Authentication → Providers → Email**:
+- Matikan **Allow new users to sign up** (tidak ada pendaftaran publik).
+- Matikan **Confirm email** jika diperlukan untuk login internal.
+
+## 3. Membuat Akun Admin Pertama
+
+```bash
+npx tsx scripts/seed-admin.ts
+```
+
+Login pertama akan meminta admin mengganti password awal.
+
+## 4. Impor Data Lama / RDKK 2026
+
+Cara A (melalui aplikasi): Buka **Anggota → Impor Excel/CSV**, unduh template, isi data RDKK asli (dengan NIK 16 digit), pratinjau, lalu simpan.
+
+Cara B (skrip CLI dari ekspor CSV Google Sheets):
+
+```bash
+npx tsx scripts/import-legacy.ts --dir ./legacy-csv
+```
+
+## 5. Menjalankan & Menguji
+
+```bash
+npm run dev         # server lokal http://localhost:3000
+npm run lint        # ESLint
+npm run typecheck   # TypeScript strict check
+npm test            # Unit test (Vitest)
+npm run build       # Build produksi
+```
+
+## 6. Deploy ke Vercel
+
+1. Push repositori ke GitHub lalu impor di Vercel.
+2. Tambahkan semua variabel environment dari `.env.example`.
+3. `vercel.json` sudah mengonfigurasi cron backup mingguan otomatis setiap Minggu (`0 12 * * 0` UTC / 20:00 WITA) ke `/api/cron/backup` dengan otorisasi `CRON_SECRET`.
+
+## 7. Panduan Singkat Pengurus
+
+- **Admin:** Kelola anggota, jatah, harga, musim baru, pengguna, audit log, backup, dan reset.
+- **Bendahara:** Catat penebusan, terima uang, catat kas masuk/keluar, batalkan transaksi yang belum diserahkan.
+- **Petugas:** Catat penebusan, catat stok masuk, serahkan pupuk + unggah foto bukti dari kamera HP.
+- **Viewer:** Lihat beranda dan laporan saja (NIK otomatis tersamar).
