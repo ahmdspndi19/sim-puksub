@@ -5,17 +5,16 @@ import { createClient } from "@/lib/supabase/client";
 import { hitungHargaPenebusan } from "@/lib/business";
 import { formatRupiah, todayWita } from "@/lib/utils";
 import { Button, Card, Input, Label, Select } from "@/components/ui/primitives";
-import type { AnggotaRingkas, MusimTanam, Pengaturan, TransaksiDetail } from "@/lib/types";
+import type { AnggotaRingkas, MusimTanam, Pengaturan } from "@/lib/types";
 
 type Pesan = { type: "ok" | "err"; text: string };
 
 export function PenebusanForm({
-  tahun, pengaturan, anggota, transaksi, bolehLunas, onSelesai,
+  tahun, pengaturan, anggota, bolehLunas, onSelesai,
 }: {
   tahun: number;
   pengaturan: Pengaturan;
   anggota: AnggotaRingkas[];
-  transaksi: TransaksiDetail[];
   bolehLunas: boolean;
   onSelesai: (pesan: Pesan) => void;
 }) {
@@ -42,15 +41,10 @@ export function PenebusanForm({
   const cocok = q
     ? anggota.filter((a) => a.nama.toLowerCase().includes(q) || String(a.no_anggota) === q).slice(0, 8)
     : [];
-  const sudahHariIni = transaksi
-    .filter((t) => t.anggota_id === anggotaId && t.tanggal === tanggal && !t.dibatalkan_pada)
-    .reduce((s, t) => s + t.karung, 0);
-  const sisaHari = Math.max(pengaturan.maks_karung_per_hari - sudahHariIni, 0);
-  const lewatBatas = urea + npk > sisaHari;
   const total =
     (urea ? hitungHargaPenebusan("UREA", urea, pengaturan).total : 0) +
     (npk ? hitungHargaPenebusan("NPK", npk, pengaturan).total : 0);
-  const siap = !!dipilih && urea + npk > 0 && !lewatBatas && !saving;
+  const siap = !!dipilih && urea + npk > 0 && !saving;
 
   function pilih(id: string) {
     setAnggotaId(id);
@@ -135,9 +129,6 @@ export function PenebusanForm({
               {jumlah("UREA", urea, setUrea, dipilih.urea_sisa)}
               {jumlah("NPK", npk, setNpk, dipilih.npk_sisa)}
             </div>
-            <p className={`text-sm ${lewatBatas ? "font-semibold text-[#a12622]" : "text-[#5b6b56]"}`}>
-              Batas hari ini: {urea + npk} dari {sisaHari} karung (UREA + NPK).
-            </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="tebus-mt">Musim Tanam</Label>

@@ -24,7 +24,6 @@ export function PengaturanClient({
   const [hetNpk, setHetNpk] = React.useState(String(pengaturan.het_npk));
   const [tambahan, setTambahan] = React.useState(String(pengaturan.tambahan));
   const [minKarung, setMinKarung] = React.useState(String(pengaturan.min_karung));
-  const [maksKarung, setMaksKarung] = React.useState(String(pengaturan.maks_karung_per_hari));
   const [tahunBaru, setTahunBaru] = React.useState(String(tahun + 1));
   const [bawaSaldo, setBawaSaldo] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
@@ -42,7 +41,6 @@ export function PengaturanClient({
         het_npk: Number(hetNpk),
         tambahan: Number(tambahan),
         min_karung: Number(minKarung),
-        maks_karung_per_hari: Number(maksKarung),
       })
       .eq("tahun", tahun);
     setSaving(false);
@@ -161,17 +159,6 @@ export function PengaturanClient({
               min={1}
               value={minKarung}
               onChange={(e) => setMinKarung(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="p-maks">Maksimal Karung / Anggota / Hari</Label>
-            <Input
-              id="p-maks"
-              type="number"
-              min={1}
-              value={maksKarung}
-              onChange={(e) => setMaksKarung(e.target.value)}
               required
             />
           </div>

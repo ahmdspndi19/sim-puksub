@@ -245,7 +245,7 @@ export function PenebusanClient({
             </p>
           </Card>
         ) : (
-          <PenebusanForm tahun={tahun} pengaturan={pengaturan} anggota={aktifAnggota} transaksi={transaksi}
+          <PenebusanForm tahun={tahun} pengaturan={pengaturan} anggota={aktifAnggota}
             bolehLunas={bolehKas} onSelesai={selesai} />
         )
       )}
