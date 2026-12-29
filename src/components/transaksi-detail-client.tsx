@@ -49,7 +49,7 @@ export function TransaksiDetailClient({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#25D366] px-4 text-sm font-medium text-white hover:bg-[#1da851]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#166534] px-4 text-sm font-medium text-white hover:bg-[#14532d]"
             >
               <MessageCircle className="h-4 w-4" />
               Kirim WA

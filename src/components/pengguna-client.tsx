@@ -6,6 +6,7 @@ import { UserPlus, Edit2 } from "lucide-react";
 import type { Profile, UserRole } from "@/lib/types";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export function PenggunaClient({
   currentUserId,
@@ -213,9 +214,8 @@ export function PenggunaClient({
             <Label htmlFor="u-pwd">
               Password {editId ? "(kosongkan jika tidak direset)" : "(min. 8 karakter)"}
             </Label>
-            <Input
+            <PasswordInput
               id="u-pwd"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={8}

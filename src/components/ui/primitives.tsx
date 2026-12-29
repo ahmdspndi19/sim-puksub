@@ -16,7 +16,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ghost: "bg-transparent text-[#1d2a1a] hover:bg-[#e8ede5]",
     };
     const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-      sm: "min-h-[40px] px-3 text-sm",
+      sm: "min-h-[44px] md:min-h-[40px] px-3 text-sm",
       md: "min-h-[48px] md:min-h-[44px] px-4 text-sm font-medium",
       lg: "min-h-[52px] px-6 text-base font-semibold",
     };

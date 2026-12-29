@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { BackupLogItem } from "@/lib/types";
 import { formatTanggal } from "@/lib/utils";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui/primitives";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 interface Temuan {
   tipe: "kritis" | "peringatan" | "info";
@@ -43,6 +44,8 @@ export function PerawatanClient({
   const [resetMode, setResetMode] = React.useState<"transaksi" | "semua">("transaksi");
   const [resetKonfirmasi, setResetKonfirmasi] = React.useState("");
   const [resetLoading, setResetLoading] = React.useState(false);
+  const [confirmRestoreOpen, setConfirmRestoreOpen] = React.useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = React.useState(false);
 
   const [msg, setMsg] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -117,7 +120,12 @@ export function PerawatanClient({
 
   async function handleRestore() {
     if (!restoreTables) return;
-    if (!confirm("Data yang ada akan ditimpa / digabung dengan file backup. Lanjutkan?")) return;
+    setConfirmRestoreOpen(true);
+  }
+
+  async function eksekusiRestore() {
+    if (!restoreTables) return;
+    setConfirmRestoreOpen(false);
     setRestoreLoading(true);
     setMsg(null);
     try {
@@ -145,9 +153,11 @@ export function PerawatanClient({
       setMsg({ type: "err", text: "Ketik HAPUS (huruf besar) untuk melanjutkan." });
       return;
     }
-    if (!confirm(`Yakin ingin mereset data tahun ${tahun}? Backup akan dibuat otomatis terlebih dahulu.`)) {
-      return;
-    }
+    setConfirmResetOpen(true);
+  }
+
+  async function eksekusiReset() {
+    setConfirmResetOpen(false);
     setResetLoading(true);
     setMsg(null);
     try {
@@ -341,6 +351,33 @@ export function PerawatanClient({
           </Button>
         </form>
       </Card>
+
+      <ConfirmModal
+        open={confirmRestoreOpen}
+        title="Konfirmasi Pemulihan Backup"
+        message="Data yang ada saat ini akan ditimpa atau digabung dengan isi file backup JSON. Pastikan Anda sudah membuat backup terbaru sebelum melanjutkan."
+        confirmLabel="Ya, Pulihkan Data"
+        danger
+        loading={restoreLoading}
+        onConfirm={eksekusiRestore}
+        onClose={() => setConfirmRestoreOpen(false)}
+      />
+
+      <ConfirmModal
+        open={confirmResetOpen}
+        title={`Konfirmasi Reset Tahun ${tahun}`}
+        message={
+          <>
+            Yakin ingin mereset data tahun <strong>{tahun}</strong> ({resetMode === "transaksi" ? "transaksi, kas, dan stok" : "transaksi, kas, stok, RDKK, dan jatah"})?
+            Backup otomatis akan dibuat terlebih dahulu sebelum data dihapus.
+          </>
+        }
+        confirmLabel="Ya, Reset Sekarang"
+        danger
+        loading={resetLoading}
+        onConfirm={eksekusiReset}
+        onClose={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 }

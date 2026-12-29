@@ -22,7 +22,18 @@ export function BelumDiambil({
   const [cari, setCari] = React.useState("");
   const [buka, setBuka] = React.useState("");
   const [foto, setFoto] = React.useState<File | null>(null);
+  const [fotoPreview, setFotoPreview] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!foto) {
+      setFotoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(foto);
+    setFotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [foto]);
 
   const menunggu = transaksi.filter(
     (t) => !t.dibatalkan_pada && t.status_bayar === "Sudah" && t.status_terima !== "Sudah"
@@ -87,9 +98,15 @@ export function BelumDiambil({
               {buka === id && (
                 <div className="mt-3 space-y-2">
                   <Label htmlFor={`foto-${id}`}>Foto bukti (opsional)</Label>
-                  <input id={`foto-${id}`} type="file" accept="image/*" capture="environment" className="w-full text-sm"
+                  <input id={`foto-${id}`} type="file" accept="image/*" capture="environment" className="w-full min-h-[44px] py-2 text-sm"
                     onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-                  <div className="flex gap-2">
+                  {fotoPreview && (
+                    <div className="flex items-start gap-3">
+                      <img src={fotoPreview} alt="Pratinjau foto bukti" className="h-24 w-24 rounded-lg border border-[#dfe5dc] object-cover" />
+                      <Button type="button" variant="outline" size="sm" onClick={() => setFoto(null)}>Hapus foto</Button>
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-2 sm:flex-row">
                     <Button type="button" disabled={saving} onClick={() => serahkan(rows)}>
                       {saving ? "Menyimpan..." : "Ya, sudah diterima"}
                     </Button>

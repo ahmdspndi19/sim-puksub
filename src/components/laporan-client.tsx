@@ -140,13 +140,19 @@ export function LaporanClient({
       </div>
 
       {/* Tab */}
-      <div className="no-print flex flex-wrap gap-1.5">
+      <div
+        role="tablist"
+        aria-label="Jenis laporan"
+        className="no-print flex gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
+      >
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
+            role="tab"
+            aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
+            className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors md:min-h-[40px] ${
               tab === t.key
                 ? "bg-[#1f4d2e] text-white"
                 : "border border-[#dfe5dc] bg-white text-[#1d2a1a] hover:bg-[#e8ede5]"
@@ -158,18 +164,20 @@ export function LaporanClient({
       </div>
 
       {tab === "penjualan" && (
-        <div className="no-print flex flex-wrap items-end gap-3">
+        <div className="no-print grid gap-3 sm:flex sm:flex-wrap sm:items-end">
           <div>
-            <Label>Dari Tanggal</Label>
+            <Label htmlFor="lap-tgl-mulai">Dari Tanggal</Label>
             <Input
+              id="lap-tgl-mulai"
               type="date"
               value={tglMulai}
               onChange={(e) => setTglMulai(e.target.value)}
             />
           </div>
           <div>
-            <Label>Sampai Tanggal</Label>
+            <Label htmlFor="lap-tgl-selesai">Sampai Tanggal</Label>
             <Input
+              id="lap-tgl-selesai"
               type="date"
               value={tglSelesai}
               onChange={(e) => setTglSelesai(e.target.value)}

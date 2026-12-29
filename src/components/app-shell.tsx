@@ -22,8 +22,9 @@ import {
 } from "lucide-react";
 import type { Musim, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Button, Input, Label } from "@/components/ui/primitives";
+import { Button, Label } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
+import { PasswordInput } from "@/components/ui/password-input";
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda", icon: Home, roles: ["admin", "bendahara", "petugas", "viewer"] },
@@ -154,7 +155,11 @@ export function AppShell({
     <div className="min-h-screen bg-[#f4f6f1]">
       {/* Banner offline */}
       {!online && (
-        <div className="no-print sticky top-0 z-50 flex items-center justify-center gap-2 bg-[#92400e] px-4 py-2 text-sm font-medium text-white">
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="no-print sticky top-0 z-50 flex items-center justify-center gap-2 bg-[#92400e] px-4 py-2 text-sm font-medium text-white"
+        >
           <WifiOff className="h-4 w-4 shrink-0" />
           <span>Anda sedang offline. Penyimpanan data membutuhkan koneksi internet.</span>
         </div>
@@ -168,7 +173,7 @@ export function AppShell({
           </div>
           <div>
             <div className="text-base font-bold leading-tight">PupukTani</div>
-            <div className="text-[11px] text-white/75">Pupuk Subsidi</div>
+            <div className="text-xs text-white/80">Pupuk Subsidi</div>
           </div>
         </div>
 
@@ -181,6 +186,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={withTahun(item.href)}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
                   active
@@ -257,7 +263,8 @@ export function AppShell({
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Menu lainnya"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#dfe5dc] text-[#1f4d2e] md:hidden"
+              aria-expanded={menuOpen}
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#dfe5dc] text-[#1f4d2e] md:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -266,12 +273,18 @@ export function AppShell({
 
         <main
           aria-busy={gantiTahun}
-          className={cn("flex-1 p-4 pb-24 md:p-6 md:pb-8", gantiTahun && "animate-pulse")}
+          className={cn(
+            "mx-auto w-full max-w-7xl flex-1 p-4 pb-28 md:p-6 md:pb-8",
+            gantiTahun && "animate-pulse"
+          )}
         >{children}</main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-[#dfe5dc] bg-[#1f4d2e] px-1 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] text-white md:hidden">
+      <nav
+        aria-label="Navigasi utama"
+        className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-[#dfe5dc] bg-[#1f4d2e] px-1 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] text-white md:hidden"
+      >
         {mobilePrimary.map((item) => {
           const Icon = item.icon;
           const active =
@@ -280,9 +293,10 @@ export function AppShell({
             <Link
               key={item.href}
               href={withTahun(item.href)}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium",
-                active ? "bg-[#3f7a4c] text-white" : "text-white/80"
+                "flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-medium",
+                active ? "bg-[#3f7a4c] text-white" : "text-white/85"
               )}
             >
               <Icon className="h-5 w-5" />
@@ -293,7 +307,9 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          className="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium text-white/80"
+          aria-label="Menu lainnya"
+          aria-expanded={menuOpen}
+          className="flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-medium text-white/85"
         >
           <Menu className="h-5 w-5" />
           <span>Lainnya</span>
@@ -302,17 +318,26 @@ export function AppShell({
 
       {/* Mobile Drawer Menu */}
       {menuOpen && (
-        <div className="no-print fixed inset-0 z-50 bg-black/50 md:hidden">
-          <div className="absolute inset-y-0 right-0 flex w-72 flex-col bg-[#1f4d2e] p-4 text-white shadow-xl">
+        <div
+          className="no-print fixed inset-0 z-50 bg-black/50 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu navigasi"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMenuOpen(false);
+          }}
+        >
+          <div className="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col bg-[#1f4d2e] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-white shadow-xl">
             <div className="mb-4 flex items-center justify-between border-b border-white/15 pb-3">
               <div>
                 <div className="font-bold">{profile.nama}</div>
-                <div className="text-xs text-white/75">{ROLE_LABELS[profile.peran]}</div>
+                <div className="text-xs text-white/80">{ROLE_LABELS[profile.peran]}</div>
               </div>
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/10"
+                aria-label="Tutup menu"
+                className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -326,6 +351,7 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={withTahun(item.href)}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={cn(
                       "flex min-h-[48px] items-center gap-3 rounded-lg px-3 text-sm font-medium",
@@ -383,9 +409,8 @@ export function AppShell({
         <form onSubmit={handleGantiPassword} className="space-y-3">
           <div>
             <Label htmlFor="pwd-lama">Password Lama</Label>
-            <Input
+            <PasswordInput
               id="pwd-lama"
-              type="password"
               value={pwdLama}
               onChange={(e) => setPwdLama(e.target.value)}
               autoComplete="current-password"
@@ -394,9 +419,8 @@ export function AppShell({
           </div>
           <div>
             <Label htmlFor="pwd-baru">Password Baru (min. 8 karakter)</Label>
-            <Input
+            <PasswordInput
               id="pwd-baru"
-              type="password"
               value={pwdBaru}
               onChange={(e) => setPwdBaru(e.target.value)}
               minLength={8}
@@ -406,9 +430,8 @@ export function AppShell({
           </div>
           <div>
             <Label htmlFor="pwd-konf">Konfirmasi Password Baru</Label>
-            <Input
+            <PasswordInput
               id="pwd-konf"
-              type="password"
               value={pwdKonf}
               onChange={(e) => setPwdKonf(e.target.value)}
               minLength={8}

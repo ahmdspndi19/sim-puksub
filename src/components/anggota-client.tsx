@@ -27,6 +27,7 @@ import {
   Label,
 } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 export function AnggotaClient({
   tahun,
@@ -46,6 +47,9 @@ export function AnggotaClient({
   const isAdmin = canPerform(role, "anggota") && !terkunci;
 
   const [search, setSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<"semua" | "aktif" | "nonaktif" | "cek">("semua");
+  const [nonaktifTarget, setNonaktifTarget] = React.useState<AnggotaRingkas | null>(null);
+  const [nonaktifLoading, setNonaktifLoading] = React.useState(false);
   const [msg, setMsg] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   // Jatah kelompok
@@ -73,6 +77,9 @@ export function AnggotaClient({
   const [importLoading, setImportLoading] = React.useState(false);
 
   const filtered = anggota.filter((a) => {
+    if (statusFilter === "aktif" && !a.aktif) return false;
+    if (statusFilter === "nonaktif" && a.aktif) return false;
+    if (statusFilter === "cek" && !a.perlu_cek_jatah) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -211,11 +218,21 @@ export function AnggotaClient({
   }
 
   async function toggleAktif(a: AnggotaRingkas) {
-    if (a.aktif && !confirm(`Nonaktifkan ${a.nama}?`)) return;
+    if (a.aktif) {
+      setNonaktifTarget(a);
+      return;
+    }
+    await eksekusiToggleAktif(a);
+  }
+
+  async function eksekusiToggleAktif(a: AnggotaRingkas) {
+    setNonaktifLoading(true);
     const { error } = await supabase
       .from("anggota")
       .update({ aktif: !a.aktif })
       .eq("id", a.id);
+    setNonaktifLoading(false);
+    setNonaktifTarget(null);
     if (error) {
       setMsg({ type: "err", text: error.message });
     } else {
@@ -385,14 +402,28 @@ export function AnggotaClient({
           <h2 className="text-base font-bold text-[#1d2a1a]">
             Daftar Anggota ({filtered.length})
           </h2>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[#5b6b56]" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau no..."
-              className="pl-9"
-            />
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <select
+              aria-label="Filter status anggota"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as "semua" | "aktif" | "nonaktif" | "cek")}
+              className="min-h-[48px] rounded-lg border border-[#b9c4b3] bg-white px-3 text-base text-[#1d2a1a] md:min-h-[44px] md:text-sm"
+            >
+              <option value="semua">Semua Status</option>
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+              <option value="cek">Perlu Cek Jatah</option>
+            </select>
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[#5b6b56]" />
+              <Input
+                aria-label="Cari anggota"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama atau no..."
+                className="pl-9"
+              />
+            </div>
           </div>
         </div>
 
@@ -461,16 +492,16 @@ export function AnggotaClient({
                             <button
                               type="button"
                               onClick={() => openEdit(a)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dfe5dc] hover:bg-[#e8ede5]"
-                              title="Ubah"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#dfe5dc] hover:bg-[#e8ede5]"
+                              aria-label={`Ubah ${a.nama}`}
                             >
                               <Edit2 className="h-4 w-4 text-[#1f4d2e]" />
                             </button>
                             <button
                               type="button"
                               onClick={() => toggleAktif(a)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dfe5dc] hover:bg-[#e8ede5]"
-                              title={a.aktif ? "Nonaktifkan" : "Aktifkan"}
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#dfe5dc] hover:bg-[#e8ede5]"
+                              aria-label={a.aktif ? `Nonaktifkan ${a.nama}` : `Aktifkan ${a.nama}`}
                             >
                               {a.aktif ? (
                                 <UserX className="h-4 w-4 text-[#a12622]" />
@@ -720,6 +751,24 @@ export function AnggotaClient({
           )}
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(nonaktifTarget)}
+        title="Nonaktifkan Anggota"
+        message={
+          <>
+            Nonaktifkan <strong>{nonaktifTarget?.nama}</strong>? Data riwayat transaksi tetap
+            tersimpan dan anggota dapat diaktifkan kembali kapan saja.
+          </>
+        }
+        confirmLabel="Ya, Nonaktifkan"
+        danger
+        loading={nonaktifLoading}
+        onConfirm={() => {
+          if (nonaktifTarget) return eksekusiToggleAktif(nonaktifTarget);
+        }}
+        onClose={() => setNonaktifTarget(null)}
+      />
     </div>
   );
 }

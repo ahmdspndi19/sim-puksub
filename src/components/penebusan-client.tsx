@@ -25,6 +25,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { PenebusanForm } from "@/components/penebusan-form";
 import { BelumDiambil } from "@/components/belum-diambil";
 import { canPerform } from "@/lib/types";
@@ -71,7 +72,22 @@ export function PenebusanClient({
   const [terimaTarget, setTerimaTarget] = React.useState<TransaksiDetail | null>(null);
   const [terimaKet, setTerimaKet] = React.useState("");
   const [terimaFile, setTerimaFile] = React.useState<File | null>(null);
+  const [terimaPreview, setTerimaPreview] = React.useState<string | null>(null);
   const [terimaLoading, setTerimaLoading] = React.useState(false);
+
+  // Modal konfirmasi terima uang
+  const [bayarTarget, setBayarTarget] = React.useState<TransaksiDetail | null>(null);
+  const [bayarLoading, setBayarLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!terimaFile) {
+      setTerimaPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(terimaFile);
+    setTerimaPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [terimaFile]);
 
   // Modal pembatalan
   const [batalTarget, setBatalTarget] = React.useState<TransaksiDetail | null>(null);
@@ -111,16 +127,24 @@ export function PenebusanClient({
   }
 
   async function handleTerimaUang(t: TransaksiDetail) {
-    if (!confirm(`Konfirmasi pembayaran ${t.no_kuitansi} sebesar ${formatRupiah(t.total)}?`)) return;
+    setBayarTarget(t);
+  }
+
+  async function konfirmasiTerimaUang() {
+    if (!bayarTarget) return;
+    setBayarLoading(true);
     setMsg(null);
     const { error } = await supabase.rpc("rpc_terima_uang", {
-      p_transaksi_id: t.id,
+      p_transaksi_id: bayarTarget.id,
       p_tgl_bayar: todayWita(),
     });
+    setBayarLoading(false);
+    const no = bayarTarget.no_kuitansi;
+    setBayarTarget(null);
     if (error) {
       setMsg({ type: "err", text: error.message });
     } else {
-      setMsg({ type: "ok", text: `Pembayaran ${t.no_kuitansi} berhasil dicatat.` });
+      setMsg({ type: "ok", text: `Pembayaran ${no} berhasil dicatat.` });
       router.refresh();
     }
   }
@@ -268,6 +292,7 @@ export function PenebusanClient({
           <div className="relative sm:col-span-2">
             <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[#5b6b56]" />
             <Input
+              aria-label="Cari kuitansi atau nama anggota"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -309,6 +334,7 @@ export function PenebusanClient({
             <option value="MT 3">MT 3</option>
           </Select>
           <Select
+            aria-label="Filter status transaksi"
             value={filterStatus}
             onChange={(e) => {
               setFilterStatus(e.target.value);
@@ -321,24 +347,24 @@ export function PenebusanClient({
             <option value="selesai">Selesai</option>
             <option value="batal">Dibatalkan</option>
           </Select>
-          <div className={`${filterBuka ? "grid" : "hidden lg:grid"} grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3`}>
+          <div className={`${filterBuka ? "grid" : "hidden lg:grid"} grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-2 lg:col-span-3`}>
             <Input
               type="date"
+              aria-label="Dari tanggal"
               value={tglMulai}
               onChange={(e) => {
                 setTglMulai(e.target.value);
                 setPage(1);
               }}
-              title="Dari tanggal"
             />
             <Input
               type="date"
+              aria-label="Sampai tanggal"
               value={tglSelesai}
               onChange={(e) => {
                 setTglSelesai(e.target.value);
                 setPage(1);
               }}
-              title="Sampai tanggal"
             />
           </div>
         </div>
@@ -433,8 +459,8 @@ export function PenebusanClient({
                           <div className="inline-flex gap-1">
                             <Link
                               href={`/transaksi/${t.id}?tahun=${tahun}`}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dfe5dc] hover:bg-[#e8ede5]"
-                              title="Detail & Cetak"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#dfe5dc] hover:bg-[#e8ede5]"
+                              aria-label={`Detail dan cetak ${t.no_kuitansi}`}
                             >
                               <Eye className="h-4 w-4 text-[#1f4d2e]" />
                             </Link>
@@ -442,8 +468,8 @@ export function PenebusanClient({
                                 <button
                                   type="button"
                                   onClick={() => bukaBatal(t)}
-                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#fca5a5] text-[#a12622] hover:bg-[#fee2e2]"
-                                  title="Batalkan"
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#fca5a5] text-[#a12622] hover:bg-[#fee2e2]"
+                                  aria-label={`Batalkan ${t.no_kuitansi}`}
                                 >
                                   <Ban className="h-4 w-4" />
                                 </button>
@@ -602,6 +628,18 @@ export function PenebusanClient({
               onChange={(e) => setTerimaFile(e.target.files?.[0] ?? null)}
               className="py-2"
             />
+            {terimaPreview && (
+              <div className="mt-2 flex items-start gap-3">
+                <img
+                  src={terimaPreview}
+                  alt="Pratinjau foto serah terima"
+                  className="h-24 w-24 rounded-lg border border-[#dfe5dc] object-cover"
+                />
+                <Button type="button" size="sm" variant="outline" onClick={() => setTerimaFile(null)}>
+                  Hapus foto
+                </Button>
+              </div>
+            )}
             <p className="mt-1 text-xs text-[#5b6b56]">
               Foto otomatis diperkecil ke JPEG (maks. 1280px, kualitas 0.7).
             </p>
@@ -654,12 +692,12 @@ export function PenebusanClient({
           </div>
 
           {batalTarget?.status_bayar === "Sudah" && (
-            <label className="flex items-start gap-2.5 text-sm">
+            <label className="flex min-h-[44px] items-start gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={konfUang}
                 onChange={(e) => setKonfUang(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-[#1f4d2e]"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#1f4d2e]"
                 required
               />
               <span>
@@ -670,12 +708,12 @@ export function PenebusanClient({
           )}
 
           {batalTarget?.status_terima === "Sudah" && (
-            <label className="flex items-start gap-2.5 text-sm">
+            <label className="flex min-h-[44px] items-start gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={konfBarang}
                 onChange={(e) => setKonfBarang(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-[#1f4d2e]"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#1f4d2e]"
                 required
               />
               <span>
@@ -707,6 +745,24 @@ export function PenebusanClient({
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(bayarTarget)}
+        title="Konfirmasi Pembayaran"
+        message={
+          bayarTarget ? (
+            <>
+              Terima pembayaran untuk kuitansi <strong>{bayarTarget.no_kuitansi}</strong>{" "}
+              sebesar <strong>{formatRupiah(bayarTarget.total)}</strong> dari{" "}
+              <strong>{bayarTarget.anggota_nama}</strong>?
+            </>
+          ) : null
+        }
+        confirmLabel="Ya, Terima Uang"
+        loading={bayarLoading}
+        onConfirm={konfirmasiTerimaUang}
+        onClose={() => setBayarTarget(null)}
+      />
     </div>
   );
 }

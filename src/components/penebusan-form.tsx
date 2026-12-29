@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { hitungHargaPenebusan } from "@/lib/business";
 import { formatRupiah, formatTanggal, todayWita } from "@/lib/utils";
 import { Button, Card, Input, Label, Select } from "@/components/ui/primitives";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import type { AnggotaRingkas, MusimTanam, Pengaturan } from "@/lib/types";
 
 type Pesan = { type: "ok" | "err"; text: string };
@@ -27,6 +28,7 @@ export function PenebusanForm({
   const [npk, setNpk] = React.useState(0);
   const [keterangan, setKeterangan] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+  const [confirmLunasOpen, setConfirmLunasOpen] = React.useState(false);
 
   // Musim tanam terakhir diingat di perangkat ini
   React.useEffect(() => {
@@ -55,7 +57,7 @@ export function PenebusanForm({
 
   async function simpan(lunas: boolean) {
     if (!dipilih) return;
-    if (lunas && !confirm(`Terima pembayaran ${formatRupiah(total)} dari ${dipilih.nama}?`)) return;
+    setConfirmLunasOpen(false);
     setSaving(true);
     const { data, error } = await createClient().rpc("rpc_tebus_gabungan", {
       p_tahun: tahun,
@@ -153,11 +155,11 @@ export function PenebusanForm({
               <summary className="cursor-pointer py-2 text-sm font-medium text-[#1f4d2e]">Tambah keterangan</summary>
               <Input aria-label="Keterangan" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
             </details>
-            <div className="sticky bottom-[60px] space-y-2 border-t border-[#e8ede5] bg-white py-2 md:static">
+            <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] space-y-2 border-t border-[#e8ede5] bg-white py-3 md:static">
             <div className="text-lg font-bold text-[#1f4d2e]">Total: {formatRupiah(total)}</div>
-            <div className="flex gap-2 [&>button]:flex-1">
+            <div className="flex flex-col gap-2 sm:flex-row sm:[&>button]:flex-1">
               {bolehLunas && (
-                <Button type="button" disabled={!siap} onClick={() => simpan(true)}>
+                <Button type="button" disabled={!siap} onClick={() => setConfirmLunasOpen(true)}>
                   {saving ? "Menyimpan..." : "Simpan & Lunas"}
                 </Button>
               )}
@@ -169,6 +171,22 @@ export function PenebusanForm({
           </>
         )}
       </div>
+      <ConfirmModal
+        open={confirmLunasOpen}
+        title="Konfirmasi Pembayaran"
+        message={
+          <>
+            Terima pembayaran sebesar <strong>{formatRupiah(total)}</strong> dari{" "}
+            <strong>{dipilih?.nama}</strong> ({urea > 0 ? `UREA ${urea} krg` : ""}
+            {urea > 0 && npk > 0 ? ", " : ""}
+            {npk > 0 ? `NPK ${npk} krg` : ""})?
+          </>
+        }
+        confirmLabel="Ya, Terima Lunas"
+        loading={saving}
+        onConfirm={() => simpan(true)}
+        onClose={() => setConfirmLunasOpen(false)}
+      />
     </Card>
   );
 }

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Sprout, Lock } from "lucide-react";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function LoginPage() {
   const [username, setUsername] = React.useState("");
@@ -65,10 +66,9 @@ export default function LoginPage() {
 
             <div>
               <Label htmlFor="password">Password</Label>
-              <Input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"

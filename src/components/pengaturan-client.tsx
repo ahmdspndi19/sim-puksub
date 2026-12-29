@@ -177,12 +177,12 @@ export function PengaturanClient({
                 required
               />
             </div>
-            <label className="flex min-h-[44px] items-center gap-2 text-sm">
+            <label className="flex min-h-[44px] items-center gap-2.5 text-sm">
               <input
                 type="checkbox"
                 checked={bawaSaldo}
                 onChange={(e) => setBawaSaldo(e.target.checked)}
-                className="h-4 w-4 accent-[#1f4d2e]"
+                className="h-5 w-5 shrink-0 accent-[#1f4d2e]"
               />
               Bawa saldo kas dari {tahun}
             </label>
