@@ -1,12 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Sprout, Lock } from "lucide-react";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState("");
@@ -28,8 +26,7 @@ export default function LoginPage() {
         setError(json.error || "Username atau password salah.");
         return;
       }
-      router.push("/");
-      router.refresh();
+      window.location.replace("/");
     } catch {
       setError("Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
     } finally {

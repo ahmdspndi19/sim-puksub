@@ -1,28 +1,29 @@
 import { createClient } from "@/lib/supabase/server";
 import { canPerform, type PERMISSIONS, type Profile, type UserRole } from "@/lib/types";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
-export async function getCurrentUser(): Promise<{ userId: string; profile: Profile } | null> {
+// cache(): layout dan page dalam satu request berbagi hasil yang sama
+export const getCurrentUser = cache(async (): Promise<{ userId: string; profile: Profile } | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub;
 
-  if (!user) return null;
+  if (!userId) return null;
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, username, nama, peran, aktif, wajib_ganti_password, created_at")
-    .eq("id", user.id)
+    .eq("id", userId)
     .single();
 
   if (!profile || !profile.aktif) return null;
 
   return {
-    userId: user.id,
+    userId,
     profile: profile as Profile,
   };
-}
+});
 
 export async function requireUser(allowedRoles?: UserRole[]): Promise<{ userId: string; profile: Profile }> {
   const current = await getCurrentUser();

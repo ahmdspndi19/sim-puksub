@@ -61,6 +61,9 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [gantiTahun, startGantiTahun] = React.useTransition();
+  const tahunParam = Number(searchParams.get("tahun"));
+  const tahun = musimList.some((m) => m.tahun === tahunParam) ? tahunParam : selectedTahun;
   const [online, setOnline] = React.useState(true);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [pwdOpen, setPwdOpen] = React.useState(profile.wajib_ganti_password);
@@ -94,18 +97,16 @@ export function AppShell({
   function handleTahunChange(newTahun: string) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tahun", newTahun);
-    router.push(`${pathname}?${params.toString()}`);
-    router.refresh();
+    startGantiTahun(() => router.push(`${pathname}?${params.toString()}`));
   }
 
   function withTahun(href: string) {
-    return `${href}?tahun=${selectedTahun}`;
+    return `${href}?tahun=${tahun}`;
   }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    window.location.replace("/login");
   }
 
   async function handleGantiPassword(e: React.FormEvent) {
@@ -239,7 +240,8 @@ export function AppShell({
             </label>
             <select
               id="pilih-tahun"
-              value={String(selectedTahun)}
+              value={String(tahun)}
+              disabled={gantiTahun}
               onChange={(e) => handleTahunChange(e.target.value)}
               className="min-h-[40px] rounded-lg border border-[#b9c4b3] bg-[#f4f6f1] px-3 text-sm font-semibold text-[#1f4d2e]"
             >
@@ -262,7 +264,10 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-8">{children}</main>
+        <main
+          aria-busy={gantiTahun}
+          className={cn("flex-1 p-4 pb-24 md:p-6 md:pb-8", gantiTahun && "animate-pulse")}
+        >{children}</main>
       </div>
 
       {/* Mobile Bottom Navigation */}

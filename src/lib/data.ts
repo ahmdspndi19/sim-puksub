@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cache } from "react";
 import type {
   AnggotaRingkas,
   Musim,
@@ -8,7 +9,7 @@ import type {
   StokMasukItem,
 } from "@/lib/types";
 
-export async function getMusimList(): Promise<Musim[]> {
+export const getMusimList = cache(async (): Promise<Musim[]> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("musim")
@@ -19,7 +20,7 @@ export async function getMusimList(): Promise<Musim[]> {
     return [{ tahun: 2026, aktif: true, terkunci: false }];
   }
   return data as Musim[];
-}
+});
 
 export async function resolveTahun(
   searchParamTahun: string | string[] | undefined,
