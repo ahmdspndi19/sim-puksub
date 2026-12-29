@@ -10,11 +10,9 @@ import {
   CheckCircle2,
   Ban,
   Eye,
-  Plus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImageToJpeg } from "@/lib/image";
-import { hitungHargaPenebusan } from "@/lib/business";
 import { formatRupiah, formatTanggal, todayWita } from "@/lib/utils";
 import {
   Badge,
@@ -26,11 +24,11 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
+import { PenebusanForm } from "@/components/penebusan-form";
+import { BelumDiambil } from "@/components/belum-diambil";
 import { canPerform } from "@/lib/types";
 import type {
   AnggotaRingkas,
-  JenisPupuk,
-  MusimTanam,
   Pengaturan,
   TransaksiDetail,
   UserRole,
@@ -55,18 +53,7 @@ export function PenebusanClient({
   const supabase = createClient();
 
   const aktifAnggota = anggota.filter((a) => a.aktif);
-  const defaultDate = todayWita().startsWith(String(tahun))
-    ? todayWita()
-    : `${tahun}-01-01`;
-
-  // Form penebusan
-  const [anggotaId, setAnggotaId] = React.useState(aktifAnggota[0]?.id ?? "");
-  const [tanggal, setTanggal] = React.useState(defaultDate);
-  const [mt, setMt] = React.useState<MusimTanam>("MT 1");
-  const [jenis, setJenis] = React.useState<JenisPupuk>("UREA");
-  const [karung, setKarung] = React.useState(pengaturan.min_karung);
-  const [keterangan, setKeterangan] = React.useState("");
-  const [saving, setSaving] = React.useState(false);
+  const [tab, setTab] = React.useState<"transaksi" | "ambil">("transaksi");
   const [msg, setMsg] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   // Filter & paginasi
@@ -92,9 +79,6 @@ export function PenebusanClient({
   const [konfBarang, setKonfBarang] = React.useState(false);
   const [batalLoading, setBatalLoading] = React.useState(false);
 
-  const selectedAnggota = aktifAnggota.find((a) => a.id === anggotaId);
-  const estimasi = hitungHargaPenebusan(jenis, karung, pengaturan);
-
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return transaksi.filter((t) => {
@@ -116,36 +100,9 @@ export function PenebusanClient({
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paged = filtered.slice((page - 1) * perPage, page * perPage);
 
-  async function handleSimpanPenebusan(e: React.FormEvent) {
-    e.preventDefault();
-    setMsg(null);
-    setSaving(true);
-    try {
-      const { data, error } = await supabase.rpc("rpc_simpan_penebusan", {
-        p_tahun: tahun,
-        p_tanggal: tanggal,
-        p_anggota_id: anggotaId,
-        p_mt: mt,
-        p_jenis: jenis,
-        p_karung: Number(karung),
-        p_keterangan: keterangan || null,
-      });
-      if (error) throw new Error(error.message);
-      setMsg({
-        type: "ok",
-        text: `Penebusan berhasil disimpan dengan kuitansi ${(data as { no_kuitansi: string }).no_kuitansi}.`,
-      });
-      setKarung(pengaturan.min_karung);
-      setKeterangan("");
-      router.refresh();
-    } catch (err) {
-      setMsg({
-        type: "err",
-        text: err instanceof Error ? err.message : "Gagal menyimpan penebusan.",
-      });
-    } finally {
-      setSaving(false);
-    }
+  function selesai(pesan: { type: "ok" | "err"; text: string }) {
+    setMsg(pesan);
+    if (pesan.type === "ok") router.refresh();
   }
 
   async function handleTerimaUang(t: TransaksiDetail) {
@@ -264,132 +221,37 @@ export function PenebusanClient({
         </div>
       )}
 
-      {/* Form Catat Penebusan */}
-      {bolehTebus && (
-        <Card>
-          <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#1d2a1a]">
-            <Plus className="h-4 w-4 text-[#1f4d2e]" />
-            Catat Penebusan Baru
-          </h2>
+      <div className="flex gap-2" role="tablist">
+        {([["transaksi", "Penebusan"], ["ambil", `Belum Diambil (${new Set(transaksi.filter((t) => !t.dibatalkan_pada && t.status_bayar === "Sudah" && t.status_terima !== "Sudah").map((t) => t.anggota_id)).size})`]] as const).map(([id, label]) => (
+          <Button key={id} type="button" role="tab" aria-selected={tab === id} variant={tab === id ? undefined : "outline"}
+            onClick={() => setTab(id)}>
+            {label}
+          </Button>
+        ))}
+      </div>
 
-          {aktifAnggota.length === 0 ? (
-            <p className="rounded-lg bg-[#f4f6f1] p-4 text-sm text-[#5b6b56]">
+      {tab === "ambil" && (
+        <BelumDiambil tahun={tahun} transaksi={transaksi} bolehSerah={bolehStok} onSelesai={selesai} />
+      )}
+
+      {tab === "transaksi" && bolehTebus && (
+        aktifAnggota.length === 0 ? (
+          <Card>
+            <p className="text-sm text-[#5b6b56]">
               Belum ada anggota di RDKK tahun {tahun}.{" "}
               <Link href={`/anggota?tahun=${tahun}`} className="font-semibold text-[#1f4d2e] underline">
-                Tambahkan anggota atau impor RDKK terlebih dahulu.
+                Tambahkan atau impor anggota dulu.
               </Link>
             </p>
-          ) : (
-            <form onSubmit={handleSimpanPenebusan} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="sm:col-span-2 lg:col-span-2">
-                  <Label htmlFor="tebus-anggota">Anggota</Label>
-                  <Select
-                    id="tebus-anggota"
-                    value={anggotaId}
-                    onChange={(e) => setAnggotaId(e.target.value)}
-                    required
-                  >
-                    {aktifAnggota.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.no_anggota}. {a.nama} (Sisa U:{a.urea_sisa} / N:{a.npk_sisa})
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="tebus-tgl">Tanggal</Label>
-                  <Input
-                    id="tebus-tgl"
-                    type="date"
-                    value={tanggal}
-                    min={`${tahun}-01-01`}
-                    max={`${tahun}-12-31`}
-                    onChange={(e) => setTanggal(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="tebus-mt">Musim Tanam</Label>
-                  <Select
-                    id="tebus-mt"
-                    value={mt}
-                    onChange={(e) => setMt(e.target.value as MusimTanam)}
-                  >
-                    <option value="MT 1">MT 1</option>
-                    <option value="MT 2">MT 2</option>
-                    <option value="MT 3">MT 3</option>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="tebus-jenis">Jenis Pupuk</Label>
-                  <Select
-                    id="tebus-jenis"
-                    value={jenis}
-                    onChange={(e) => setJenis(e.target.value as JenisPupuk)}
-                  >
-                    <option value="UREA">UREA</option>
-                    <option value="NPK">NPK</option>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                <div>
-                  <Label htmlFor="tebus-karung">
-                    Jumlah Karung (maks {pengaturan.maks_karung_per_hari}/hari)
-                  </Label>
-                  <Input
-                    id="tebus-karung"
-                    type="number"
-                    min={pengaturan.min_karung}
-                    max={pengaturan.maks_karung_per_hari}
-                    value={karung}
-                    onChange={(e) => setKarung(Number(e.target.value))}
-                    required
-                  />
-                </div>
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <Label htmlFor="tebus-ket">Keterangan (opsional)</Label>
-                  <Input
-                    id="tebus-ket"
-                    value={keterangan}
-                    onChange={(e) => setKeterangan(e.target.value)}
-                    placeholder="Catatan tambahan..."
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-between gap-3 rounded-lg bg-[#e6efe8] p-3.5 sm:flex-row sm:items-center">
-                <div className="text-sm text-[#1d2a1a]">
-                  <div>
-                    <strong>{estimasi.kg} kg</strong> · Harga pupuk{" "}
-                    <strong>{formatRupiah(estimasi.harga_pupuk)}</strong> + tambahan{" "}
-                    <strong>{formatRupiah(estimasi.tambahan)}</strong>
-                  </div>
-                  <div className="text-lg font-bold text-[#1f4d2e]">
-                    Total: {formatRupiah(estimasi.total)}
-                  </div>
-                  {selectedAnggota && (
-                    <div className="text-xs text-[#374632]">
-                      Sisa jatah {selectedAnggota.nama}: UREA {selectedAnggota.urea_sisa} krg,
-                      NPK {selectedAnggota.npk_sisa} krg
-                    </div>
-                  )}
-                </div>
-                <Button type="submit" disabled={saving} className="sm:w-44">
-                  {saving ? "Menyimpan..." : "Simpan Penebusan"}
-                </Button>
-              </div>
-            </form>
-          )}
-        </Card>
+          </Card>
+        ) : (
+          <PenebusanForm tahun={tahun} pengaturan={pengaturan} anggota={aktifAnggota} transaksi={transaksi}
+            bolehLunas={bolehKas} onSelesai={selesai} />
+        )
       )}
 
       {/* Filter & Daftar Transaksi */}
+      {tab === "transaksi" && (
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-[#1d2a1a]">
@@ -706,6 +568,7 @@ export function PenebusanClient({
           </>
         )}
       </Card>
+      )}
 
       {/* Modal Serah Terima */}
       <Modal
