@@ -1,7 +1,17 @@
 "use client";
 
+import * as React from "react";
+
 // Selalu terlihat, juga di atas jendela (modal). Ketuk untuk menutup.
 export function Toast({ msg, onClose }: { msg: { type: "ok" | "err"; text: string } | null; onClose: () => void }) {
+  const tutup = React.useRef(onClose);
+  React.useEffect(() => { tutup.current = onClose; }, [onClose]);
+  // Notifikasi berhasil hilang sendiri; pesan gagal tetap tampil sampai ditutup.
+  React.useEffect(() => {
+    if (msg?.type !== "ok") return;
+    const timer = setTimeout(() => tutup.current(), 2500);
+    return () => clearTimeout(timer);
+  }, [msg]);
   if (!msg) return null;
   return (
     <button type="button" role={msg.type === "err" ? "alert" : "status"} onClick={onClose}

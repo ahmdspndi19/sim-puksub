@@ -1,7 +1,6 @@
 "use client";
 
-import { TUGAS_PERAN } from "@/lib/role-menu";
-import type { UserRole } from "@/lib/types";
+import { PERMISSIONS, type UserRole } from "@/lib/types";
 import * as React from "react";
 import { hitungProgresAnggota } from "@/lib/ringkasan-status";
 import Link from "next/link";
@@ -13,19 +12,27 @@ import {
   Wallet,
   FileSpreadsheet,
   Settings,
+  UserCog,
+  Wrench,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  Banknote,
 } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
 import { cn, formatRupiah } from "@/lib/utils";
 import type { AnggotaRingkas, TransaksiDetail } from "@/lib/types";
 
-const IKON_LAYANAN: Record<string, React.ComponentType<{ className?: string }>> = {
-  "/penebusan": ShoppingCart,
-  "/anggota": Users,
-  "/stok": Package,
-  "/kas": Wallet,
-  "/laporan": FileSpreadsheet,
-  "/pengaturan": Settings,
-};
+const PINTASAN = [
+  { href: "/penebusan", label: "Penebusan", ikon: ShoppingCart, peran: PERMISSIONS.operasional },
+  { href: "/anggota", label: "Anggota", ikon: Users, peran: PERMISSIONS.operasional },
+  { href: "/stok", label: "Stok", ikon: Package, peran: PERMISSIONS.operasional },
+  { href: "/kas", label: "Kas", ikon: Wallet, peran: PERMISSIONS.operasional },
+  { href: "/laporan", label: "Laporan", ikon: FileSpreadsheet, peran: PERMISSIONS.lihat },
+  { href: "/pengaturan", label: "Pengaturan", ikon: Settings, peran: ["admin"] },
+  { href: "/pengguna", label: "Pengguna", ikon: UserCog, peran: ["admin"] },
+  { href: "/perawatan", label: "Perawatan", ikon: Wrench, peran: ["admin"] },
+];
 
 export function BerandaClient({
   peran,
@@ -55,14 +62,11 @@ export function BerandaClient({
   const pending = aktifTrx.filter((t) => t.status_bayar !== "Sudah" || t.status_terima !== "Sudah");
 
   const progres = hitungProgresAnggota(anggota, transaksi);
-  const baris = [
-    { label: "Selesai (sudah bayar dan ambil)", n: progres.selesai, warna: "bg-[#1f4d2e]" },
-    { label: "Menunggu diambil", n: progres.menungguAmbil, warna: "bg-[#f2c230]" },
-    { label: "Ambil tapi belum bayar", n: progres.kasbon, warna: "bg-[#c2410c]" },
-    ...(progres.belumDibayar
-      ? [{ label: "Dicatat, belum bayar dan ambil", n: progres.belumDibayar, warna: "bg-[#6b9f76]" }]
-      : []),
-    { label: "Belum menebus", n: progres.belumMenebus, warna: "bg-[#c5cec1]" },
+  const kartu = [
+    { label: "Selesai", nilai: progres.selesai, ikon: CheckCircle2, warna: "text-[#166534]" },
+    { label: "Menunggu diambil", nilai: progres.menungguAmbil, ikon: Clock, warna: "text-[#b45309]" },
+    { label: "Ambil, belum bayar", nilai: progres.kasbon, ikon: AlertCircle, warna: "text-[#c2410c]" },
+    { label: "Belum menebus", nilai: progres.belumMenebus, ikon: Users, warna: "text-[#5b6b56]" },
   ];
 
   const pupuk = (["UREA", "NPK"] as const).map((jenis) => {
@@ -88,6 +92,23 @@ export function BerandaClient({
         <h1 className="text-2xl font-bold text-[#1d2a1a]">Beranda {tahun}</h1>
         <p className="text-sm text-[#5b6b56]">Ringkasan penyaluran pupuk untuk pengurus.</p>
       </div>
+
+      <nav aria-label="Pintasan menu" className="md:hidden">
+        <Card className="px-1 py-3">
+          <ul className="grid grid-cols-3 gap-y-3 sm:grid-cols-4">
+            {PINTASAN.filter((p) => p.peran.includes(peran)).map(({ href, label, ikon: Ikon }) => (
+              <li key={href}>
+                <Link href={`${href}?tahun=${tahun}`} className="flex min-h-[80px] flex-col items-center gap-1.5 transition-transform active:scale-95">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6efe8] text-[#1f4d2e]">
+                    <Ikon className="h-7 w-7" />
+                  </span>
+                  <span className="text-xs font-medium">{label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </nav>
 
       <section aria-labelledby="tindakan">
         <h2 id="tindakan" className={judul}>Perlu tindakan</h2>
@@ -139,48 +160,42 @@ export function BerandaClient({
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <section aria-labelledby="progres">
-          <h2 id="progres" className={judul}>Progres {progres.total} anggota</h2>
-          <Card>
-            <div aria-hidden className="mb-2 flex h-3 overflow-hidden rounded-full bg-[#e8ede5]">
-              {baris.map((b) => (
-                <div key={b.label} className={b.warna} style={{ width: `${progres.total ? (b.n / progres.total) * 100 : 0}%` }} />
-              ))}
-            </div>
-            <ul className="divide-y divide-[#e8ede5]">
-              {baris.map((b) => (
-                <li key={b.label} className="flex items-center gap-3 py-3">
-                  <span aria-hidden className={cn("h-3 w-3 shrink-0 rounded-full", b.warna)} />
-                  <span className="flex-1 text-sm">{b.label}</span>
-                  <span className="text-lg font-bold">{b.n}</span>
-                </li>
-              ))}
-            </ul>
-            <Link href={`/laporan?tahun=${tahun}&tab=status`} className="block py-2 text-sm font-semibold text-[#1f4d2e] underline">
-              Lihat nama anggota
+      <section aria-labelledby="progres">
+        <h2 id="progres" className={judul}>Progres {progres.total} anggota</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {kartu.map(({ label, nilai, ikon: Ikon, warna }) => (
+            <Link key={label} href={`/laporan?tahun=${tahun}&tab=status`} className="block rounded-xl transition-transform active:scale-95">
+              <Card className="h-full">
+                <Ikon className={cn("h-6 w-6", warna)} />
+                <div className="mt-2 text-sm leading-snug text-[#5b6b56]">{label}</div>
+                <div className="mt-1 text-2xl font-bold">{nilai}</div>
+              </Card>
             </Link>
-          </Card>
-        </section>
+          ))}
+        </div>
+        {progres.belumDibayar > 0 && (
+          <p className="mt-2 text-sm text-[#5b6b56]">{progres.belumDibayar} anggota sudah dicatat, belum bayar dan ambil.</p>
+        )}
+      </section>
 
-        <div className="space-y-6">
-          <section aria-labelledby="uang">
-            <h2 id="uang" className={judul}>Uang</h2>
-            <Card>
-              <dl className="space-y-2">
-                {[
-                  { k: "Sudah diterima", v: diterima },
-                  { k: "Kasbon (sudah diambil, belum bayar)", v: kasbon },
-                  ...(belumDibayar ? [{ k: "Dicatat, belum bayar dan ambil", v: belumDibayar }] : []),
-                ].map(({ k, v }) => (
-                  <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <dt className="text-sm text-[#5b6b56]">{k}</dt>
-                    <dd className="text-lg font-bold">{formatRupiah(v)}</dd>
-                  </div>
-                ))}
-              </dl>
+      <section aria-labelledby="uang">
+        <h2 id="uang" className={judul}>Uang</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { k: "Sudah diterima", v: diterima },
+            { k: "Kasbon belum dibayar", v: kasbon },
+          ].map(({ k, v }) => (
+            <Card key={k}>
+              <Banknote className="h-6 w-6 text-[#1f4d2e]" />
+              <div className="mt-2 text-sm leading-snug text-[#5b6b56]">{k}</div>
+              <div className="mt-1 break-words text-lg font-bold">{formatRupiah(v)}</div>
             </Card>
-          </section>
+          ))}
+        </div>
+        {belumDibayar > 0 && (
+          <p className="mt-2 text-sm text-[#5b6b56]">Tagihan lain yang dicatat, belum diambil: {formatRupiah(belumDibayar)}.</p>
+        )}
+      </section>
 
           <section aria-labelledby="stok-jatah">
             <h2 id="stok-jatah" className={judul}>Stok dan jatah</h2>
@@ -201,42 +216,7 @@ export function BerandaClient({
               ))}
             </Card>
           </section>
-        </div>
-      </div>
 
-      <nav aria-labelledby="tugas-utama" className="md:hidden">
-        <h2 id="tugas-utama" className="mb-3 text-lg font-bold">Pintasan menu</h2>
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {TUGAS_PERAN[peran].map((t, i) => {
-            const Ikon = IKON_LAYANAN[t.href] ?? ArrowRight;
-            const utama = i === 0;
-            const sisa = i === TUGAS_PERAN[peran].length - 1 && (TUGAS_PERAN[peran].length - 1) % 2 === 1;
-            const lebar = utama || sisa;
-            return (
-              <li key={t.href} className={cn(lebar && "col-span-2 lg:col-span-1")}>
-                <Link
-                  href={`${t.href}?tahun=${tahun}`}
-                  className={cn(
-                    "flex h-full gap-3 rounded-2xl border p-4 font-bold leading-snug",
-                    lebar ? "min-h-[80px] items-center lg:flex-col lg:items-start" : "min-h-[112px] flex-col",
-                    utama ? "border-[#1f4d2e] bg-[#1f4d2e] text-white" : "border-[#cfd9cb] bg-white text-[#1f4d2e]"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl",
-                      utama ? "bg-[#f2c230] text-[#1f4d2e]" : "bg-[#e6efe8]"
-                    )}
-                  >
-                    <Ikon className="h-7 w-7" />
-                  </span>
-                  <span>{t.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
     </div>
   );
 }

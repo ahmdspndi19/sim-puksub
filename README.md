@@ -4,7 +4,8 @@ Nama lama proyek: PupukTani (masih dipakai pada domain login `@pupuktani.local`,
 
 ## Identitas & Tampilan
 
-- Beranda: Perlu tindakan, Progres anggota (tiap anggota dihitung sekali), Uang, Stok dan jatah, lalu Pintasan menu (hanya HP).
+- Beranda: Pintasan ikon ala aplikasi (hanya HP), Perlu tindakan, kartu Progres anggota, kartu Uang, lalu Stok dan jatah.
+- Notifikasi berhasil hilang setelah 2,5 detik; pesan gagal tetap sampai ditutup.
 
 - Nama aplikasi dan kelompok diatur di `src/lib/identitas.ts`.
 - Logo: `public/icon.svg`, beserta `icon-192.png`, `icon-512.png`, dan `apple-touch-icon.png` (buat ulang PNG bila logo diganti).
