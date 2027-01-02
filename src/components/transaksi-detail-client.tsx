@@ -1,5 +1,6 @@
 "use client";
 
+import { IDENTITAS } from "@/lib/identitas";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer, MessageCircle, Image as ImageIcon } from "lucide-react";
@@ -71,7 +72,7 @@ export function TransaksiDetailClient({
             <h1 className="text-xl font-bold text-[#1f4d2e]">
               Bukti Bayar Pupuk Subsidi
             </h1>
-            <p className="text-sm text-[#5b6b56]">{namaKelompok} — PupukTani</p>
+            <p className="text-sm text-[#5b6b56]">{namaKelompok}, {IDENTITAS.nama}</p>
           </div>
           <div className="text-right">
             <div className="text-lg font-bold">{trx.no_kuitansi}</div>

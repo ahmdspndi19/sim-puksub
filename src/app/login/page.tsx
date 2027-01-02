@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Sprout, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
+import { Logo } from "@/components/logo";
+import { IDENTITAS } from "@/lib/identitas";
 import { PasswordInput } from "@/components/ui/password-input";
 
 export default function LoginPage() {
@@ -36,18 +38,15 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#f4f6f1] px-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1f4d2e] text-white shadow-md">
-            <Sprout className="h-8 w-8" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#1f4d2e]">PupukTani</h1>
-          <p className="mt-1 text-sm text-[#5b6b56]">
-            Sistem Pupuk Subsidi Kelompok Tani
-          </p>
+    <main className="flex min-h-dvh flex-col bg-[#f4f6f1] md:items-center md:justify-center md:py-10">
+      <div className="w-full md:max-w-sm">
+        <div className="flex flex-col items-center bg-[#1f4d2e] px-5 pt-[calc(28px+env(safe-area-inset-top))] pb-14 text-center text-white md:rounded-t-2xl">
+          <Logo className="mb-3 h-20 w-20 border-2 border-white/40" />
+          <h1 className="text-2xl font-bold">{IDENTITAS.nama}</h1>
+          <p className="mt-1 text-base text-white/90">{IDENTITAS.kelompok}</p>
         </div>
 
+        <div className="-mt-8 px-4 pb-6">
         <Card className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -74,7 +73,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                placeholder="Masukkan password"
+                placeholder="Password"
                 required
               />
             </div>
@@ -95,10 +94,11 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-4 text-center text-xs text-[#5b6b56]">
-            Lupa password? Hubungi Admin untuk melakukan reset password.
+          <p className="mt-4 text-center text-sm text-[#5b6b56]">
+            Lupa password? Hubungi Admin kelompok untuk mengatur ulang.
           </p>
         </Card>
+        </div>
       </div>
     </main>
   );

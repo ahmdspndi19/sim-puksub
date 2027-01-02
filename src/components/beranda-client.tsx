@@ -12,6 +12,10 @@ import {
   AlertCircle,
   Package,
   ArrowRight,
+  ShoppingCart,
+  Wallet,
+  FileSpreadsheet,
+  Settings,
 } from "lucide-react";
 import {
   BarChart,
@@ -23,8 +27,18 @@ import {
   Legend,
 } from "recharts";
 import { Badge, Card } from "@/components/ui/primitives";
-import { formatRupiah, formatTanggal } from "@/lib/utils";
+import { cn, formatRupiah, formatTanggal } from "@/lib/utils";
+import { IDENTITAS } from "@/lib/identitas";
 import type { AnggotaRingkas, TransaksiDetail } from "@/lib/types";
+
+const IKON_LAYANAN: Record<string, React.ComponentType<{ className?: string }>> = {
+  "/penebusan": ShoppingCart,
+  "/anggota": Users,
+  "/stok": Package,
+  "/kas": Wallet,
+  "/laporan": FileSpreadsheet,
+  "/pengaturan": Settings,
+};
 
 export function BerandaClient({
   peran,
@@ -89,36 +103,49 @@ export function BerandaClient({
   const perluCek = anggota.filter((a) => a.perlu_cek_jatah);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1d2a1a]">Beranda {tahun}</h1>
-          <p className="text-sm text-[#5b6b56]">
-            Ringkasan penyaluran pupuk subsidi kelompok tani.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-[#1d2a1a]">Beranda {tahun}</h1>
+        <p className="text-sm text-[#5b6b56]">{IDENTITAS.nama} untuk anggota kelompok tani.</p>
       </div>
 
       <nav aria-labelledby="tugas-utama">
-        <h2 id="tugas-utama" className="mb-2 text-lg font-bold">Mau melakukan apa?</h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {TUGAS_PERAN[peran].map((t) => (
-            <li key={t.href}>
-              <Link
-                href={`${t.href}?tahun=${tahun}`}
-                className="flex min-h-[64px] items-center justify-between gap-3 rounded-xl bg-[#1f4d2e] px-4 py-3 font-semibold text-white hover:bg-[#173b23]"
-              >
-                {t.label}
-                <ArrowRight className="h-6 w-6 shrink-0" />
-              </Link>
-            </li>
-          ))}
+        <h2 id="tugas-utama" className="mb-3 text-lg font-bold">Pilih layanan</h2>
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {TUGAS_PERAN[peran].map((t, i) => {
+            const Ikon = IKON_LAYANAN[t.href] ?? ArrowRight;
+            const utama = i === 0;
+            const sisa = i === TUGAS_PERAN[peran].length - 1 && (TUGAS_PERAN[peran].length - 1) % 2 === 1;
+            const lebar = utama || sisa;
+            return (
+              <li key={t.href} className={cn(lebar && "col-span-2 lg:col-span-1")}>
+                <Link
+                  href={`${t.href}?tahun=${tahun}`}
+                  className={cn(
+                    "flex h-full gap-3 rounded-2xl border p-4 font-bold leading-snug",
+                    lebar ? "min-h-[80px] items-center lg:flex-col lg:items-start" : "min-h-[112px] flex-col",
+                    utama ? "border-[#1f4d2e] bg-[#1f4d2e] text-white" : "border-[#cfd9cb] bg-white text-[#1f4d2e]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl",
+                      utama ? "bg-[#f2c230] text-[#1f4d2e]" : "bg-[#e6efe8]"
+                    )}
+                  >
+                    <Ikon className="h-7 w-7" />
+                  </span>
+                  <span>{t.label}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 
       {/* Peringatan penting */}
       {perluCek.length > 0 && (
-        <div className="rounded-xl border border-[#fcd34d] bg-[#fef3c7] p-3.5 text-sm text-[#92400e]">
+        <div className="rounded-xl border border-[#fcd34d] bg-[#fef3c7] p-4 text-sm text-[#92400e]">
           <strong>Perlu Konfirmasi Jatah:</strong> Terdapat {perluCek.length} anggota yang
           ditandai perlu dicek ke catatan asli ({perluCek.map((p) => p.nama).join(", ")}).{" "}
           {bolehOperasional && (
@@ -130,7 +157,7 @@ export function BerandaClient({
       )}
 
       {stokMenipis && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#fca5a5] bg-[#fee2e2] p-3.5 text-sm text-[#991b1b]">
+        <div className="flex items-start gap-3 rounded-xl border border-[#fca5a5] bg-[#fee2e2] p-4 text-sm text-[#991b1b]">
           <Package className="h-5 w-5 shrink-0" />
           <span>
             <strong>Stok Menipis:</strong> UREA tersisa {stok.UREA.tersedia} karung, NPK
@@ -147,8 +174,8 @@ export function BerandaClient({
       {/* 4 Kartu Ringkasan */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#5b6b56]">
-            <Users className="h-4 w-4 text-[#1f4d2e]" />
+          <div className="flex flex-col items-start gap-2 text-xs font-medium text-[#5b6b56]">
+            <Users className="h-6 w-6 text-[#1f4d2e]" />
             Jumlah Anggota
           </div>
           <div className="mt-2 text-2xl font-bold text-[#1d2a1a]">
@@ -156,15 +183,15 @@ export function BerandaClient({
           </div>
         </Card>
         <Card>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#5b6b56]">
-            <Clock className="h-4 w-4 text-[#b45309]" />
+          <div className="flex flex-col items-start gap-2 text-xs font-medium text-[#5b6b56]">
+            <Clock className="h-6 w-6 text-[#b45309]" />
             Belum Menebus
           </div>
           <div className="mt-2 text-2xl font-bold text-[#1d2a1a]">{belumMenebus}</div>
         </Card>
         <Card>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#5b6b56]">
-            <CheckCircle2 className="h-4 w-4 text-[#166534]" />
+          <div className="flex flex-col items-start gap-2 text-xs font-medium text-[#5b6b56]">
+            <CheckCircle2 className="h-6 w-6 text-[#166534]" />
             Pembayaran Masuk
           </div>
           <div className="mt-2 text-lg font-bold break-words text-[#166534] sm:text-xl">
@@ -172,8 +199,8 @@ export function BerandaClient({
           </div>
         </Card>
         <Card>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#5b6b56]">
-            <AlertCircle className="h-4 w-4 text-[#a12622]" />
+          <div className="flex flex-col items-start gap-2 text-xs font-medium text-[#5b6b56]">
+            <AlertCircle className="h-6 w-6 text-[#a12622]" />
             Belum Dibayar
           </div>
           <div className="mt-2 text-lg font-bold break-words text-[#a12622] sm:text-xl">
@@ -183,35 +210,36 @@ export function BerandaClient({
       </div>
 
       {/* Status bayar dan serah terima per anggota */}
-      <Card>
-        <h2 className="mb-3 text-base font-bold text-[#1d2a1a]">Status Anggota ({tahun})</h2>
-        <ul className="divide-y divide-[#e8ede5]">
+      <section aria-labelledby="status-anggota">
+        <h2 id="status-anggota" className="mb-3 text-lg font-bold text-[#1d2a1a]">
+          Status Anggota ({tahun})
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {KELOMPOK_STATUS.map(({ key, judul }) => {
             const rows = ringkasanStatus[key];
             const total = rows.reduce((s, r) => s + r.total, 0);
             return (
-              <li key={key} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="text-sm">
-                  <div className="font-semibold">{judul}</div>
-                  {total > 0 && <div className="text-[#5b6b56]">{formatRupiah(total)}</div>}
-                </div>
-                <div className="shrink-0 text-lg font-bold">{rows.length} orang</div>
-              </li>
+              <Link key={key} href={`/laporan?tahun=${tahun}&tab=status`} className="block rounded-xl">
+                <Card className="flex h-full items-center justify-between gap-3 hover:bg-[#f9faf8]">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium leading-snug">{judul}</div>
+                    <div className="mt-1 text-sm text-[#5b6b56]">{formatRupiah(total)}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 text-[#1f4d2e]">
+                    <span className="text-xl font-bold">{rows.length}</span>
+                    <span className="sr-only">orang, lihat nama</span>
+                    <ArrowRight aria-hidden className="h-5 w-5" />
+                  </div>
+                </Card>
+              </Link>
             );
           })}
-        </ul>
-        <Link
-          href={`/laporan?tahun=${tahun}&tab=status`}
-          className="mt-2 inline-flex min-h-[48px] items-center gap-2 font-semibold text-[#1f4d2e] underline"
-        >
-          Lihat daftar nama
-          <ArrowRight className="h-5 w-5" />
-        </Link>
-      </Card>
+        </div>
+      </section>
 
       {/* Realisasi terhadap jatah */}
       <Card>
-        <h2 className="mb-3 text-base font-bold text-[#1d2a1a]">
+        <h2 className="mb-3 text-lg font-bold leading-snug text-[#1d2a1a]">
           Realisasi Terhadap Jatah ({tahun})
         </h2>
 
@@ -228,7 +256,7 @@ export function BerandaClient({
                   style={{ width: `${Math.min(r.persen, 100)}%` }}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-1 text-xs text-[#5b6b56]">
+              <div className="grid grid-cols-1 gap-1 text-xs text-[#5b6b56] sm:grid-cols-2">
                 <span>Jatah kelompok: {r["Jatah Kelompok"]} krg</span>
                 <span>Dibagikan: {r["Dibagikan Anggota"]} krg</span>
                 <span>Ditebus: {r.Ditebus} krg</span>
@@ -255,14 +283,14 @@ export function BerandaClient({
 
       {/* Daftar Tindak Lanjut */}
       <Card>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#1d2a1a]">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h2 className="text-lg font-bold leading-snug text-[#1d2a1a]">
             Perlu Ditindaklanjuti ({tindakLanjut.length})
           </h2>
           {bolehOperasional && (
             <Link
               href={`/penebusan?tahun=${tahun}`}
-              className="text-sm font-medium text-[#1f4d2e] hover:underline"
+              className="shrink-0 whitespace-nowrap text-sm font-medium text-[#1f4d2e] underline"
             >
               Lihat semua
             </Link>
@@ -305,7 +333,7 @@ export function BerandaClient({
                       </td>
                       <td className="py-2.5 pr-3">
                         <Badge variant={t.status_bayar !== "Sudah" ? "danger" : "warning"}>
-                          {t.status_bayar !== "Sudah" ? "Belum Bayar" : "Belum Diterima"}
+                          {t.status_bayar === "Sudah" ? "Belum Diterima" : t.status_terima === "Sudah" ? "Kasbon" : "Belum Bayar"}
                         </Badge>
                       </td>
                       <td className="py-2.5 text-right font-semibold">
@@ -327,10 +355,10 @@ export function BerandaClient({
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-[#1f4d2e]">{t.no_kuitansi}</span>
                     <Badge variant={t.status_bayar !== "Sudah" ? "danger" : "warning"}>
-                      {t.status_bayar !== "Sudah" ? "Belum Bayar" : "Belum Diterima"}
+                      {t.status_bayar === "Sudah" ? "Belum Diterima" : t.status_terima === "Sudah" ? "Kasbon" : "Belum Bayar"}
                     </Badge>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-sm">
+                  <div className="mt-2 flex items-center justify-between gap-3 text-sm">
                     <span>{t.anggota_nama}</span>
                     <span className="font-semibold">{formatRupiah(t.total)}</span>
                   </div>

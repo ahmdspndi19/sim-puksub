@@ -1,3 +1,4 @@
+import { IDENTITAS } from "@/lib/identitas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircle, AlertTriangle } from "lucide-react";
@@ -35,7 +36,7 @@ export default async function AnggotaDetailPage({
 
   const waUrl = buildWhatsAppUrl(
     anggota.no_hp,
-    `Assalamu'alaikum ${anggota.nama}, info PupukTani ${tahun}:\nSisa jatah Urea: ${anggota.urea_sisa} karung\nSisa jatah NPK: ${anggota.npk_sisa} karung\n${
+    `Assalamu'alaikum ${anggota.nama}, info ${IDENTITAS.nama} ${tahun}:\nSisa jatah Urea: ${anggota.urea_sisa} karung\nSisa jatah NPK: ${anggota.npk_sisa} karung\n${
       tunggakan > 0 ? `Tunggakan belum dibayar: ${formatRupiah(tunggakan)}` : "Tidak ada tunggakan."
     }`
   );

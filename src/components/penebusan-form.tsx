@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { buatPathFoto } from "@/lib/foto";
+import { compressImageToJpeg } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
 import { hitungHargaPenebusan } from "@/lib/business";
 import { formatRupiah, formatTanggal, todayWita } from "@/lib/utils";
@@ -11,12 +14,13 @@ import type { AnggotaRingkas, MusimTanam, Pengaturan } from "@/lib/types";
 type Pesan = { type: "ok" | "err"; text: string };
 
 export function PenebusanForm({
-  tahun, pengaturan, anggota, bolehLunas, onSelesai,
+  tahun, pengaturan, anggota, bolehLunas, bolehSerah, onSelesai,
 }: {
   tahun: number;
   pengaturan: Pengaturan;
   anggota: AnggotaRingkas[];
   bolehLunas: boolean;
+  bolehSerah: boolean;
   onSelesai: (pesan: Pesan) => void;
 }) {
   const hariIni = todayWita().startsWith(String(tahun)) ? todayWita() : `${tahun}-01-01`;
@@ -28,7 +32,12 @@ export function PenebusanForm({
   const [npk, setNpk] = React.useState(0);
   const [keterangan, setKeterangan] = React.useState("");
   const [saving, setSaving] = React.useState(false);
-  const [confirmLunasOpen, setConfirmLunasOpen] = React.useState(false);
+  const [konfirmasi, setKonfirmasi] = React.useState(false);
+  // Sengaja kosong di awal agar pengurus memilih sendiri
+  const [bayar, setBayar] = React.useState<boolean | null>(null);
+  const [ambil, setAmbil] = React.useState<boolean | null>(null);
+  const [foto, setFoto] = React.useState<File | null>(null);
+  const router = useRouter();
 
   // Musim tanam terakhir diingat di perangkat ini
   React.useEffect(() => {
@@ -46,20 +55,32 @@ export function PenebusanForm({
   const total =
     (urea ? hitungHargaPenebusan("UREA", urea, pengaturan).total : 0) +
     (npk ? hitungHargaPenebusan("NPK", npk, pengaturan).total : 0);
-  const siap = !!dipilih && urea + npk > 0 && !saving;
+  const lunas = bolehLunas && bayar === true;
+  const diambil = bolehSerah && ambil === true;
+  const terpilih = (!bolehLunas || bayar !== null) && (!bolehSerah || ambil !== null);
+  const siap = !!dipilih && urea + npk > 0 && terpilih && !saving;
+  const status = `${lunas ? "sudah bayar" : "belum bayar"}, ${diambil ? "sudah diambil" : "belum diambil"}`;
+
+  function kosongkanStatus() {
+    setBayar(null);
+    setAmbil(null);
+    setFoto(null);
+  }
 
   function pilih(id: string) {
     setAnggotaId(id);
     setCari("");
     setUrea(0);
     setNpk(0);
+    kosongkanStatus();
   }
 
-  async function simpan(lunas: boolean) {
+  async function simpan() {
     if (!dipilih) return;
-    setConfirmLunasOpen(false);
+    setKonfirmasi(false);
     setSaving(true);
-    const { data, error } = await createClient().rpc("rpc_tebus_gabungan", {
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("rpc_tebus_gabungan", {
       p_tahun: tahun,
       p_tanggal: tanggal,
       p_anggota_id: dipilih.id,
@@ -69,15 +90,49 @@ export function PenebusanForm({
       p_keterangan: keterangan || null,
       p_lunas: lunas,
     });
+    if (error) {
+      setSaving(false);
+      return onSelesai({ type: "err", text: error.message });
+    }
+    const baru = data as { id: string; no_kuitansi: string }[];
+    const nomor = baru.map((t) => t.no_kuitansi).join(", ");
+
+    // Penebusan sudah tersimpan. Bila serah terima gagal, cukup tekan Serahkan di daftar.
+    let gagalSerah = "";
+    if (diambil) {
+      try {
+        let path: string | null = null;
+        if (foto) {
+          path = await buatPathFoto(supabase, tahun, baru[0].no_kuitansi);
+          const { error: errFoto } = await supabase.storage.from("foto-serah-terima")
+            .upload(path, await compressImageToJpeg(foto), { contentType: "image/jpeg", upsert: false });
+          if (errFoto) throw new Error(`Gagal mengunggah foto: ${errFoto.message}`);
+        }
+        const { error: errSerah } = await supabase.rpc("rpc_serah_gabungan", {
+          p_ids: baru.map((t) => t.id),
+          p_foto_path: path,
+        });
+        if (errSerah) throw new Error(errSerah.message);
+      } catch (err) {
+        gagalSerah = err instanceof Error ? err.message : "Gagal menyimpan serah terima.";
+      }
+    }
     setSaving(false);
-    if (error) return onSelesai({ type: "err", text: error.message });
-    const nomor = (data as { no_kuitansi: string }[]).map((t) => t.no_kuitansi).join(", ");
-    onSelesai({ type: "ok", text: `${dipilih.nama}: ${lunas ? "lunas" : "tersimpan"} (${nomor}).` });
+    if (gagalSerah) {
+      onSelesai({
+        type: "err",
+        text: `Penebusan ${nomor} sudah tersimpan, jangan diinput ulang. Serah terima gagal: ${gagalSerah}`,
+      });
+      router.refresh();
+    } else {
+      onSelesai({ type: "ok", text: `${dipilih.nama}: ${status} (${nomor}).` });
+    }
     try { localStorage.setItem("mt-terakhir", mt); } catch {}
     setAnggotaId("");
     setUrea(0);
     setNpk(0);
     setKeterangan("");
+    kosongkanStatus();
   }
 
   function jumlah(label: string, nilai: number, set: (n: number) => void, sisa: number) {
@@ -93,6 +148,22 @@ export function PenebusanForm({
           <Button type="button" variant="outline" aria-label={`Tambah ${label}`} onClick={() => ubah(nilai + 1)}>+</Button>
         </div>
       </div>
+    );
+  }
+
+  function pilihan(judul: string, nilai: boolean | null, set: (v: boolean) => void, ya: string, tidak: string) {
+    return (
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-[#374632]">{judul}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {([[true, ya], [false, tidak]] as const).map(([v, label]) => (
+            <Button key={label} type="button" aria-pressed={nilai === v}
+              variant={nilai === v ? "primary" : "outline"} onClick={() => set(v)}>
+              {nilai === v ? `✓ ${label}` : label}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
     );
   }
 
@@ -155,37 +226,43 @@ export function PenebusanForm({
               <summary className="cursor-pointer py-2 text-sm font-medium text-[#1f4d2e]">Tambah keterangan</summary>
               <Input aria-label="Keterangan" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
             </details>
+            {bolehLunas && pilihan("Pembayaran", bayar, setBayar, "Sudah bayar", "Belum bayar")}
+            {bolehSerah && pilihan("Pupuk", ambil, setAmbil, "Sudah diambil", "Belum diambil")}
+            {diambil && (
+              <div>
+                <Label htmlFor="tebus-foto">Foto bukti (opsional)</Label>
+                <input id="tebus-foto" type="file" accept="image/*" capture="environment"
+                  className="w-full py-2 text-sm" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+              </div>
+            )}
             <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] space-y-2 border-t border-[#e8ede5] bg-white py-3 md:static">
-            <div className="text-lg font-bold text-[#1f4d2e]">Total: {formatRupiah(total)}</div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:[&>button]:flex-1">
-              {bolehLunas && (
-                <Button type="button" disabled={!siap} onClick={() => setConfirmLunasOpen(true)}>
-                  {saving ? "Menyimpan..." : "Simpan & Lunas"}
-                </Button>
+              <div className="text-lg font-bold text-[#1f4d2e]">Total: {formatRupiah(total)}</div>
+              {urea + npk > 0 && !terpilih && (
+                <p className="text-sm text-[#5b6b56]">Pilih status di atas untuk menyimpan.</p>
               )}
-              <Button type="button" variant="outline" disabled={!siap} onClick={() => simpan(false)}>
-                Simpan (belum bayar)
+              <Button type="button" className="w-full" disabled={!siap} onClick={() => setKonfirmasi(true)}>
+                {saving ? "Menyimpan..." : "Simpan"}
               </Button>
-            </div>
             </div>
           </>
         )}
       </div>
       <ConfirmModal
-        open={confirmLunasOpen}
-        title="Konfirmasi Pembayaran"
+        open={konfirmasi}
+        title="Periksa Sebelum Simpan"
         message={
           <>
-            Terima pembayaran sebesar <strong>{formatRupiah(total)}</strong> dari{" "}
-            <strong>{dipilih?.nama}</strong> ({urea > 0 ? `UREA ${urea} krg` : ""}
+            <strong>{dipilih?.nama}</strong>: {urea > 0 ? `UREA ${urea} krg` : ""}
             {urea > 0 && npk > 0 ? ", " : ""}
-            {npk > 0 ? `NPK ${npk} krg` : ""})?
+            {npk > 0 ? `NPK ${npk} krg` : ""}, <strong>{formatRupiah(total)}</strong>.<br />
+            Status: <strong>{status}</strong>
+            {diambil && !lunas ? " (kasbon)" : ""}.
           </>
         }
-        confirmLabel="Ya, Terima Lunas"
+        confirmLabel="Ya, Simpan"
         loading={saving}
-        onConfirm={() => simpan(true)}
-        onClose={() => setConfirmLunasOpen(false)}
+        onConfirm={() => simpan()}
+        onClose={() => setKonfirmasi(false)}
       />
     </Card>
   );

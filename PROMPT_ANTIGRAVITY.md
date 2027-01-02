@@ -1,5 +1,7 @@
 # Prompt Antigravity: Migrasi PupukTani ke Next.js + Supabase
 
+> **Catatan (Januari 2027):** Ini prompt awal migrasi. Aplikasi sudah berkembang (multi kelompok tani, peran ketua dan sekretaris, kasbon). Jika berbeda, `README.md` dan `supabase/migrations` yang berlaku.
+
 ## 0. Cara kerja (wajib dipatuhi agent)
 
 Kamu membangun ulang **PupukTani**, sistem pupuk subsidi kelompok tani, dari Google Apps Script + Google Sheets menjadi Next.js + Supabase.
@@ -65,17 +67,17 @@ Tambahkan foreign key, check constraint, dan index. RLS aktif di **semua** tabel
 
 ## 4. Aturan bisnis (wajib sama dengan sistem lama)
 
-Pengaturan awal 2026: 50 kg/karung, Urea Rp90.000, NPK Rp92.000, tambahan kelompok Rp20.000 per karung, minimal 1 karung, maksimal 5 karung per anggota per hari.
+Pengaturan awal 2026: 50 kg/karung, Urea Rp90.000, NPK Rp92.000, tambahan kelompok Rp20.000 per karung, minimal 1 karung. Batas karung harian sudah dihapus.
 
 1. Tanggal penebusan harus berada di tahun musim yang dipilih.
 2. Jenis: `UREA` atau `NPK`. Musim tanam: `MT 1`, `MT 2`, `MT 3`.
 3. Karung bilangan bulat, minimal sesuai pengaturan.
-4. Total karung satu anggota (semua jenis) per tanggal tidak boleh melebihi batas harian.
+4. Tidak ada batas karung harian.
 5. Tidak boleh melebihi sisa jatah anggota per jenis.
 6. Tidak boleh melebihi sisa jatah kelompok per jenis.
 7. Jatah anggota diambil dari `jatah_anggota`. Jika kosong: `floor(total kg RDKK / kg_per_karung)`.
 8. `harga_pupuk = karung × HET`; `tambahan = karung × tambahan`; `total = harga_pupuk + tambahan`. Simpan nilainya di transaksi, sehingga perubahan harga tidak mengubah transaksi lama.
-9. Pupuk hanya bisa diserahkan jika sudah dibayar, dan hanya sekali.
+9. Pupuk boleh diserahkan sebelum dibayar (kasbon), tetapi hanya sekali. Pembayaran kasbon dicatat kemudian.
 10. Jatah anggota tidak boleh di bawah yang sudah ditebus. Total jatah anggota tidak boleh melebihi jatah kelompok. Jatah kelompok tidak boleh di bawah total jatah anggota.
 11. Kas pos `Pupuk` menerima harga_pupuk, pos `Tambahan` menerima tambahan, hanya dari transaksi yang sudah dibayar dan tidak dibatalkan.
 
@@ -131,7 +133,7 @@ Pengaturan awal 2026: 50 kg/karung, Urea Rp90.000, NPK Rp92.000, tambahan kelomp
 - Buka musim baru (salin anggota dan harga dari tahun sebelumnya), kunci musim lama. Daftar tahun dari database, jangan ditulis tetap di kode.
 - Ubah semua pengaturan: HET, tambahan, kg per karung, batas karung.
 - Halaman audit log.
-- Periksa data: NIK ganda, jatah terlampaui, transaksi tanpa anggota, diterima tapi belum bayar, sudah bayar belum diterima, stok negatif.
+- Periksa data: NIK ganda, jatah terlampaui, transaksi tanpa anggota, kasbon (diterima belum bayar, hanya info), sudah bayar belum diterima, stok negatif.
 
 **Backup dan reset**
 - Backup JSON + Excel semua tabel ke bucket Storage privat, manual dan mingguan (Vercel Cron dengan `CRON_SECRET`), bisa diunduh admin.

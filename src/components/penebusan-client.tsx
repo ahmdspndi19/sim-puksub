@@ -111,8 +111,8 @@ export function PenebusanClient({
       if (filterMt && t.mt !== filterMt) return false;
       if (filterStatus === "batal" && !t.dibatalkan_pada) return false;
       if (filterStatus === "belum_bayar" && (t.dibatalkan_pada || t.status_bayar === "Sudah")) return false;
-      if (filterStatus === "belum_terima" && (t.dibatalkan_pada || t.status_bayar !== "Sudah" || t.status_terima === "Sudah")) return false;
-      if (filterStatus === "selesai" && (t.dibatalkan_pada || t.status_terima !== "Sudah")) return false;
+      if (filterStatus === "belum_terima" && (t.dibatalkan_pada || t.status_terima === "Sudah")) return false;
+      if (filterStatus === "selesai" && (t.dibatalkan_pada || t.status_bayar !== "Sudah" || t.status_terima !== "Sudah")) return false;
       if (tglMulai && t.tanggal < tglMulai) return false;
       if (tglSelesai && t.tanggal > tglSelesai) return false;
       return true;
@@ -276,7 +276,7 @@ export function PenebusanClient({
           </Card>
         ) : (
           <PenebusanForm tahun={tahun} pengaturan={pengaturan} anggota={aktifAnggota}
-            bolehLunas={bolehKas} onSelesai={selesai} />
+            bolehLunas={bolehKas} bolehSerah={bolehStok} onSelesai={selesai} />
         )
       )}
 
@@ -440,7 +440,7 @@ export function PenebusanClient({
                             "-"
                           ) : t.status_terima === "Sudah" ? (
                             <Badge variant="success">Sudah</Badge>
-                          ) : t.status_bayar === "Sudah" && bolehStok ? (
+                          ) : bolehStok ? (
                             <Button
                               size="sm"
                               onClick={() => {
@@ -509,6 +509,8 @@ export function PenebusanClient({
                       </div>
                       {isBatal ? (
                         <Badge variant="danger">Dibatalkan</Badge>
+                      ) : t.status_terima === "Sudah" && t.status_bayar !== "Sudah" ? (
+                        <Badge variant="danger">Kasbon</Badge>
                       ) : t.status_terima === "Sudah" ? (
                         <Badge variant="success">Selesai</Badge>
                       ) : t.status_bayar === "Sudah" ? (
@@ -542,7 +544,7 @@ export function PenebusanClient({
                             Terima Uang
                           </Button>
                         )}
-                        {t.status_bayar === "Sudah" && t.status_terima !== "Sudah" && bolehStok && (
+                        {t.status_terima !== "Sudah" && bolehStok && (
                           <Button
                             size="sm"
                             onClick={() => {
@@ -613,6 +615,13 @@ export function PenebusanClient({
         title={`Serah Terima ${terimaTarget?.no_kuitansi ?? ""}`}
       >
         <form onSubmit={handleSerahTerima} className="space-y-4">
+          {terimaTarget && terimaTarget.status_bayar !== "Sudah" && (
+            <p className="rounded-lg bg-[#fef3c7] p-3 text-sm text-[#92400e]">
+              <strong>Kasbon:</strong> {terimaTarget.anggota_nama} belum membayar{" "}
+              {formatRupiah(terimaTarget.total)}. Pupuk tetap bisa diserahkan, pembayaran dicatat
+              kemudian.
+            </p>
+          )}
           <p className="text-sm text-[#5b6b56]">
             Anggota: <strong>{terimaTarget?.anggota_nama}</strong> ·{" "}
             <strong>

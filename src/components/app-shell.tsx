@@ -23,6 +23,8 @@ import {
 import { PERMISSIONS, type Musim, type Profile } from "@/lib/types";
 import { TUGAS_PERAN } from "@/lib/role-menu";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/logo";
+import { IDENTITAS } from "@/lib/identitas";
 import { Button, Label } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -177,11 +179,9 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-[#1f4d2e] text-white md:flex">
         <div className="flex items-center gap-2.5 border-b border-white/15 px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#3f7a4c] font-bold">
-            PT
-          </div>
+          <Logo />
           <div className="min-w-0">
-            <div className="text-base font-bold leading-tight">PupukTani</div>
+            <div className="text-base font-bold leading-tight">{IDENTITAS.namaRingkas}</div>
             <div className="truncate text-xs text-white/80" title={namaKelompok}>{namaKelompok}</div>
           </div>
         </div>
@@ -237,13 +237,11 @@ export function AppShell({
       {/* Main Content */}
       <div className="flex min-h-screen flex-col md:pl-64">
         {/* Top bar */}
-        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#dfe5dc] bg-white/95 px-4 py-3 backdrop-blur-sm md:px-6">
+        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#dfe5dc] bg-white px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top))] md:px-6">
           <div className="flex min-w-0 items-center gap-2 md:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1f4d2e] text-xs font-bold text-white">
-              PT
-            </div>
+          <Logo />
             <div className="min-w-0">
-              <div className="font-bold leading-tight text-[#1f4d2e]">PupukTani</div>
+              <div className="font-bold leading-tight text-[#1f4d2e]">{IDENTITAS.namaRingkas}</div>
               <div className="truncate text-xs text-[#5b6b56]">{namaKelompok}</div>
             </div>
           </div>
@@ -279,7 +277,7 @@ export function AppShell({
           tabIndex={-1}
           aria-busy={gantiTahun}
           className={cn(
-            "mx-auto w-full max-w-7xl flex-1 p-4 pb-36 md:p-6 md:pb-8",
+            "mx-auto w-full max-w-7xl flex-1 p-4 pb-28 md:p-6 md:pb-8",
             gantiTahun && "animate-pulse"
           )}
         >{children}</main>
@@ -288,7 +286,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi utama"
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-[#dfe5dc] bg-[#1f4d2e] px-1 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] text-white md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-[#dfe5dc] bg-white px-1 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] shadow-[0_-2px_10px_rgba(31,77,46,0.08)] md:hidden"
       >
         {mobilePrimary.map((item) => {
           const Icon = item.icon;
@@ -300,11 +298,13 @@ export function AppShell({
               href={withTahun(item.href)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-medium",
-                active ? "bg-[#3f7a4c] text-white" : "text-white/85"
+                "flex min-h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs",
+                active ? "font-bold text-[#1f4d2e]" : "font-medium text-[#4d5c49]"
               )}
             >
-              <Icon className="h-5 w-5" />
+              <span className={cn("flex h-8 w-14 items-center justify-center rounded-full", active && "bg-[#1f4d2e] text-white")}>
+                <Icon className="h-6 w-6" />
+              </span>
               <span className="text-center">{item.label}</span>
             </Link>
           );
@@ -314,9 +314,9 @@ export function AppShell({
           onClick={() => setMenuOpen(true)}
           aria-label="Menu"
           aria-expanded={menuOpen}
-          className="flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-medium text-white/85"
+          className="flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs font-medium text-[#4d5c49]"
         >
-          <Menu className="h-5 w-5" />
+          <span className="flex h-8 w-14 items-center justify-center"><Menu className="h-6 w-6" /></span>
           <span>Menu</span>
         </button>
       </nav>

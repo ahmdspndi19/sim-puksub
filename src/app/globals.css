@@ -33,6 +33,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* HP: huruf sedikit lebih rapat, tetap minimal 16px */
+@media (max-width: 767px) {
+  :root { --text-sm: 1.0625rem; --text-base: 1.0625rem; --text-lg: 1.1875rem; }
+}
+
 /* Aksesibilitas: target sentuh, fokus, dan gerak */
 body { line-height: 1.55; overflow-wrap: break-word; }
 button, select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 48px; font-size: 1.125rem; }

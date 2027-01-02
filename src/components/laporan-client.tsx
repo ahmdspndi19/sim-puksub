@@ -45,7 +45,7 @@ export function LaporanClient({
   const ringkasanStatus = buatRingkasanStatus(anggota, transaksi);
 
   function exportAllExcel() {
-    downloadExcelBrowser(`laporan-pupuktani-${tahun}.xlsx`, [
+    downloadExcelBrowser(`laporan-pupuk-subsidi-${tahun}.xlsx`, [
       {
         name: "Realisasi Anggota",
         rows: anggota.map((a) => ({

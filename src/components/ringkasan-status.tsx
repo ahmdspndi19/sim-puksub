@@ -39,9 +39,9 @@ export function RingkasanStatusAnggota({ data }: { data: RingkasanStatus }) {
                 {semua.length === 0 ? "Tidak ada anggota." : "Nama tidak ditemukan di daftar ini."}
               </p>
             ) : (
-              <ul className="mt-2 divide-y divide-[#e8ede5] rounded-lg border border-[#dfe5dc]">
+              <ul className="mt-2 grid gap-3 sm:grid-cols-2">
                 {tampil.map((r) => (
-                  <li key={r.anggota_id} className="p-3 text-sm">
+                  <li key={r.anggota_id} className="rounded-xl border border-[#dfe5dc] bg-white p-4 text-sm">
                     <div className="flex flex-wrap justify-between gap-x-3">
                       <span className="font-semibold">
                         {r.no_anggota != null && `${r.no_anggota}. `}

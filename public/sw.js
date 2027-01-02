@@ -1,5 +1,5 @@
-// PupukTani Service Worker: cache aset statis dasar, tetap wajib online untuk penyimpanan data
-const CACHE_NAME = "pupuktani-v1";
+// Layanan Pupuk Subsidi Service Worker: cache aset statis dasar, tetap wajib online untuk penyimpanan data
+const CACHE_NAME = "layanan-pupuk-v2";
 const STATIC_ASSETS = ["/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Aturan proyek PupukTani
+
+- Baca `README.md` dulu. `PROMPT_ANTIGRAVITY.md` adalah prompt awal dan sebagian sudah lama.
+- Kasbon diizinkan: jangan mensyaratkan `status_bayar = 'Sudah'` untuk serah terima. Kas hanya menghitung transaksi yang sudah dibayar; stok menghitung yang sudah diserahkan.
+- Jangan mengubah migrasi lama atau menjalankannya ulang; buat file migrasi baru.
+- Mutasi transaksi lewat RPC Postgres. Data tiap kelompok tani harus tetap terpisah (`kelompok_id`, RLS).
+- UI berbahasa Indonesia, mengutamakan HP, dan ramah pengguna lanjut usia (huruf besar, target sentuh minimal 48px).
+- Identitas: "Layanan Pupuk Subsidi", Kelompok Tani Cahaya Baru. Pakai `src/lib/identitas.ts` dan `components/logo.tsx`; jangan menulis nama langsung di komponen. Jangan ganti domain `@pupuktani.local`.

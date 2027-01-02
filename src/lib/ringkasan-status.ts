@@ -95,7 +95,7 @@ export const KELOMPOK_STATUS: Array<{
   {
     key: "belumBayar",
     judul: "Sudah serah terima, belum bayar",
-    keterangan: "Aplikasi hanya mengizinkan serah terima setelah dibayar, jadi daftar ini seharusnya kosong.",
+    keterangan: "Kasbon: pupuk sudah diambil, uangnya belum diterima.",
   },
   {
     key: "menungguSerah",

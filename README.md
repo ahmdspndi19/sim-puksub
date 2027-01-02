@@ -1,4 +1,14 @@
-# PupukTani — Sistem Pupuk Subsidi Kelompok Tani
+# Layanan Pupuk Subsidi — Kelompok Tani Cahaya Baru
+
+Nama lama proyek: PupukTani (masih dipakai pada domain login `@pupuktani.local`, database, dan isi backup; jangan diganti).
+
+## Identitas & Tampilan
+
+- Nama aplikasi dan kelompok diatur di `src/lib/identitas.ts`.
+- Logo: `public/icon.svg`, beserta `icon-192.png`, `icon-512.png`, dan `apple-touch-icon.png` (buat ulang PNG bila logo diganti).
+- Tampilan mengutamakan HP: navigasi bawah, kartu layanan di Beranda, dan ruang aman untuk layar berponi.
+- Jarak HP: antarbagian 24px, isi kartu 16px; huruf minimal 16px dan target sentuh minimal 48px.
+- Nama kelompok di header berasal dari database; ubah lewat menu **Kelompok**.
 
 Migrasi dari Google Apps Script + Google Sheets ke **Next.js (App Router, TypeScript strict) + Tailwind CSS + Supabase (Postgres, Auth, RLS, Storage)**.
 
@@ -6,11 +16,13 @@ Migrasi dari Google Apps Script + Google Sheets ke **Next.js (App Router, TypeSc
 
 - **Multi Kelompok Tani:** Setiap kelompok memiliki anggota, musim, harga, transaksi, kas, stok, pengguna, audit, dan backup sendiri. Pemisahan ditegakkan di database (RLS & RPC).
 - **Autentikasi & Peran (RBAC):** Login `username` + `password` (dipetakan ke `username@pupuktani.local`), 6 peran (`admin`, `ketua`, `sekretaris`, `bendahara`, `petugas`, `viewer`), rate limit 5x gagal = kunci 15 menit, wajib ganti password awal, dan hak akses diperiksa di server & RLS.
+- **Kasbon:** Pupuk boleh diserahkan sebelum dibayar; pembayarannya dicatat kemudian. Transaksi seperti ini berlabel **Kasbon** dan belum masuk kas sampai uang diterima. Stok langsung berkurang saat pupuk diserahkan.
+- **Ringkasan Status Anggota:** Kartu di Beranda dan tab **Status Anggota** di Laporan (bisa dicari, dicetak, dan diekspor): kasbon, sudah bayar belum diambil, belum pernah bayar dan serah terima, serta tebusan lain yang belum dibayar.
 - **Integritas Data Transaksional:** Semua mutasi penebusan, pembayaran, serah terima, pembatalan, kas, stok, jatah, dan reset dijalankan lewat RPC Postgres dengan `pg_advisory_xact_lock` per tahun sehingga aman dari race condition.
 - **Nomor Kuitansi Unik:** Format `KW-2026-0001` dari tabel counter per tahun (tidak pernah dipakai ulang).
 - **Keamanan NIK & Foto:** NIK disamarkan di level database (`v_anggota_safe` / `v_transaksi_detail`) untuk non-admin dan di `audit_log`. Foto serah terima dikompres ke JPEG (maks. 1280px, kualitas 0.7) dan disimpan di bucket privat dengan signed URL 5 menit.
 - **Backup & Reset Aman:** Backup JSON + Excel otomatis (Vercel Cron mingguan) dan manual ke bucket privat. Reset hanya menghapus tahun terpilih setelah backup berhasil dibuat.
-- **PWA & Responsif HP:** Tampilan hijau tani (`#1f4d2e`, `#3f7a4c`, `#f4f6f1`), navigasi bawah di HP, sidebar di desktop, indikator offline.
+- **PWA & Responsif HP:** Tampilan hijau tani (`#1f4d2e`, `#3f7a4c`, `#f4f6f1`, aksen padi `#f2c230`), navigasi bawah di HP, sidebar di desktop, indikator offline.
 
 ## Catatan Penting Data RDKK 2026
 
@@ -29,7 +41,7 @@ cp .env.example .env.local
 
 Isi variabel pada `.env.local`:
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` *(atau `NEXT_PUBLIC_SUPABASE_ANON_KEY` untuk format key lama)*
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` *(hanya server, jangan beri prefix `NEXT_PUBLIC_`)*
 - `SEED_ADMIN_USERNAME`, `SEED_ADMIN_NAME`, `SEED_ADMIN_PASSWORD` *(min. 8 karakter)*
 - `CRON_SECRET` *(string acak panjang untuk cron backup mingguan)*
@@ -43,7 +55,10 @@ Jalankan migrasi di Supabase SQL Editor atau lewat Supabase CLI:
 3. `supabase/migrations/20261229000100_penebusan_ringkas.sql` dan `20261229000200_hapus_batas_harian.sql`
 4. `supabase/migrations/20270102000000_multi_kelompok.sql`
 5. `supabase/migrations/20270103000000_ketua_sekretaris_status_kelompok.sql`
-6. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
+6. `supabase/migrations/20270104000000_kasbon.sql` (mengizinkan serah terima sebelum dibayar)
+7. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
+
+> **Jangan menjalankan ulang migrasi lama** pada database yang sudah diperbarui. Fungsi versi lama akan menimpa yang baru. Gejalanya antara lain error `there is no unique or exclusion constraint matching the ON CONFLICT specification` saat menyimpan penebusan atau jatah kelompok; perbaiki dengan memasang ulang definisi fungsi versi terbaru. Memasang ulang fungsi dari `20270103000000` setelah kasbon akan memblokir kasbon lagi; jalankan `20270104000000_kasbon.sql` sesudahnya.
 
 Di dashboard Supabase → **Authentication → Providers → Email**:
 - Matikan **Allow new users to sign up** (tidak ada pendaftaran publik).
@@ -52,7 +67,7 @@ Di dashboard Supabase → **Authentication → Providers → Email**:
 ## 3. Membuat Akun Admin Pertama
 
 ```bash
-npx tsx --env-file=.env.local scripts/seed-admin.ts
+npx tsx scripts/seed-admin.ts
 ```
 
 Login pertama akan meminta admin mengganti password awal.
@@ -71,8 +86,9 @@ Login pertama akan meminta admin mengganti password awal.
 ### Memperbarui instalasi lama
 
 1. Buat backup lewat menu **Perawatan** atau dashboard Supabase.
-2. Jalankan `20270102000000_multi_kelompok.sql`, lalu `20270103000000_ketua_sekretaris_status_kelompok.sql`, kemudian deploy kode terbaru.
-3. Data lama masuk ke **Kelompok Tani 1** (ganti namanya di menu **Kelompok**). Admin aktif yang paling lama menjadi super admin.
+2. Jalankan `20270102000000_multi_kelompok.sql`, lalu langsung deploy kode terbaru.
+3. Lanjutkan dengan `20270103000000_ketua_sekretaris_status_kelompok.sql`, lalu `20270104000000_kasbon.sql`.
+4. Data lama masuk ke **Kelompok Tani 1** (ganti namanya di menu **Kelompok**). Admin aktif yang paling lama menjadi super admin.
 
 ## 4. Impor Data Lama / RDKK 2026
 
@@ -102,20 +118,10 @@ npm run build       # Build produksi
 
 ## 7. Panduan Singkat Pengurus
 
+- **Kasbon (ambil dulu, bayar belakangan):** Di form Catat Penebusan pilih **Belum bayar** dan **Sudah diambil**, lalu **Simpan**. Pilihan yang sama dipakai untuk kondisi lain, jadi cukup sekali simpan. Saat anggota membayar, tekan **Terima Uang**. Tab **Belum Diambil** hanya berisi yang sudah bayar.
+
 - **Admin:** Kelola anggota, jatah, harga, musim baru, pengguna, audit log, backup, dan reset.
 - **Ketua & Sekretaris:** Catat penebusan, terima uang, kas, stok masuk, dan serah terima. Tidak bisa membatalkan transaksi atau mengubah anggota, harga, dan pengguna.
-- **Bendahara:** Catat penebusan, terima uang, catat kas masuk/keluar, batalkan transaksi yang belum diserahkan.
+- **Bendahara:** Catat penebusan, terima uang, catat kas masuk/keluar, batalkan transaksi yang belum diserahkan. Transaksi yang sudah diserahkan (termasuk kasbon) hanya bisa dibatalkan admin.
 - **Petugas:** Catat penebusan, catat stok masuk, serahkan pupuk + unggah foto bukti dari kamera HP.
 - **Viewer:** Lihat beranda dan laporan saja (NIK otomatis tersamar).
-
-## 8. Catatan Pembaruan
-
-- **Perbaikan bug keyboard mobile pada Modal:** `useEffect` *focus trap* di `Modal` (`src/components/ui/modal.tsx`) kini menyimpan `onClose` lewat ref dengan dependency `[open]` saja, sehingga keyboard HP tidak lagi tertutup setiap mengetik 1 karakter. Fokus awal juga diarahkan ke input pertama di `[data-modal-body]`.
-- **Audit & perbaikan mobile 360px + aksesibilitas:**
-  - Tambah `ConfirmModal` (mengganti semua `confirm()` bawaan browser) dan `PasswordInput` dengan tombol lihat/sembunyikan password.
-  - Tambah pratinjau thumbnail foto sebelum unggah di serah terima pupuk.
-  - Tambah kartu mobile di `Audit Log`, tab laporan *horizontal scrollable* dengan ARIA `tablist`/`tab`/`aria-selected`, serta `htmlFor`/`id` dan `aria-label` lengkap.
-  - Area sentuh tombol ikon dinaikkan ke `44×44px`, offset tombol sticky disesuaikan dengan `env(safe-area-inset-bottom)`, dan kontras tombol WhatsApp ditingkatkan ke `#166534` (WCAG AA).
-  - Tambah `aria-current="page"`, `role="alert"` pada banner offline, dan batas lebar desktop `max-w-7xl mx-auto`.
-- **Ringkasan status & urutan menu per peran:** Pengelompokan status bayar/serah terima per anggota (`src/lib/ringkasan-status.ts`, `src/components/ringkasan-status.tsx`) serta urutan tugas utama di navigasi sesuai peran pengguna (`src/lib/role-menu.ts`).
-- **Kompatibilitas env Supabase:** Helper Supabase (`client.ts`, `server.ts`, `middleware.ts`) mendukung `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sekaligus `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
