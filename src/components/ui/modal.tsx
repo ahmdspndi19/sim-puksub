@@ -18,7 +18,12 @@ export function Modal({
   children: React.ReactNode;
 }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const onCloseRef = React.useRef(onClose);
   const titleId = React.useId();
+
+  React.useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -26,9 +31,16 @@ export function Modal({
     const prevFocused = document.activeElement as HTMLElement | null;
     const container = containerRef.current;
 
-    // Pindahkan fokus ke elemen interaktif pertama di dalam modal
+    // Pindahkan fokus ke elemen interaktif pertama di dalam modal saat pertama kali dibuka
     const focusFirst = () => {
       if (!container) return;
+      const bodyNodes = container.querySelectorAll<HTMLElement>(
+        `[data-modal-body] input:not([disabled]), [data-modal-body] select:not([disabled]), [data-modal-body] textarea:not([disabled])`
+      );
+      if (bodyNodes.length > 0) {
+        bodyNodes[0].focus();
+        return;
+      }
       const nodes = container.querySelectorAll<HTMLElement>(FOCUSABLE);
       if (nodes.length > 0) nodes[0].focus();
       else container.focus();
@@ -37,7 +49,7 @@ export function Modal({
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === "Tab" && container) {
@@ -66,7 +78,7 @@ export function Modal({
       window.removeEventListener("keydown", onKey);
       prevFocused?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -77,7 +89,7 @@ export function Modal({
       aria-modal="true"
       aria-labelledby={titleId}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) onCloseRef.current();
       }}
     >
       <div
@@ -91,14 +103,14 @@ export function Modal({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             aria-label="Tutup jendela"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#5b6b56] hover:bg-[#e8ede5]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        {children}
+        <div data-modal-body>{children}</div>
       </div>
     </div>
   );
