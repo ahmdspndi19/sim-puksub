@@ -9,7 +9,7 @@ export default async function TransaksiDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireUser();
+  const { profile } = await requireUser();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -22,5 +22,5 @@ export default async function TransaksiDetailPage({
   if (!data) notFound();
 
   const trx = data as TransaksiDetail;
-  return <TransaksiDetailClient trx={trx} tahun={trx.tahun} />;
+  return <TransaksiDetailClient trx={trx} tahun={trx.tahun} namaKelompok={profile.kelompok?.nama ?? "Kelompok Tani"} />;
 }

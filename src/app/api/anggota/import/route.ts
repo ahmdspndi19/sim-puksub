@@ -50,11 +50,13 @@ export async function POST(request: Request) {
     }
 
     const admin = createAdminClient();
+    const kelompok_id = current.profile.kelompok_id;
 
     // Pastikan musim tahun tersebut ada & tidak terkunci
     const { data: musim } = await admin
       .from("musim")
       .select("tahun, terkunci")
+      .eq("kelompok_id", kelompok_id)
       .eq("tahun", tahun)
       .maybeSingle();
     if (!musim) {
@@ -71,13 +73,14 @@ export async function POST(request: Request) {
         .from("anggota")
         .upsert(
           {
+            kelompok_id,
             nik: r.nik,
             nama: r.nama,
             no_hp: r.no_hp || null,
             alamat: r.alamat || null,
             aktif: true,
           },
-          { onConflict: "nik" }
+          { onConflict: "kelompok_id,nik" }
         )
         .select("id")
         .single();
@@ -91,6 +94,7 @@ export async function POST(request: Request) {
 
       const { error: rErr } = await admin.from("rdkk").upsert(
         {
+          kelompok_id,
           tahun,
           anggota_id: anggota.id,
           no_anggota: r.no_anggota,
@@ -115,6 +119,7 @@ export async function POST(request: Request) {
       if (r.jatah_urea !== undefined || r.jatah_npk !== undefined) {
         await admin.from("jatah_anggota").upsert(
           {
+            kelompok_id,
             tahun,
             anggota_id: anggota.id,
             urea_karung: r.jatah_urea ?? 0,

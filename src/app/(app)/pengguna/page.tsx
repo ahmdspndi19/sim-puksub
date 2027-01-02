@@ -1,15 +1,11 @@
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { listPengguna } from "@/lib/pengguna";
 import { PenggunaClient } from "@/components/pengguna-client";
 import type { Profile } from "@/lib/types";
 
 export default async function PenggunaPage() {
-  const { userId } = await requireUser(["admin"]);
-  const admin = createAdminClient();
-  const { data } = await admin
-    .from("profiles")
-    .select("id, username, nama, peran, aktif, wajib_ganti_password, created_at")
-    .order("username", { ascending: true });
+  const { userId, profile } = await requireUser(["admin"]);
+  const { data } = await listPengguna(profile);
 
   return (
     <PenggunaClient

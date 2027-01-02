@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createClient } from "@/lib/supabase/client";
+import { buatPathFoto } from "@/lib/foto";
 import { compressImageToJpeg } from "@/lib/image";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
 import type { TransaksiDetail } from "@/lib/types";
@@ -50,7 +51,7 @@ export function BelumDiambil({
       const supabase = createClient();
       let path: string | null = null;
       if (foto) {
-        path = `${tahun}/${rows[0].no_kuitansi}-${Date.now()}.jpg`;
+        path = await buatPathFoto(supabase, tahun, rows[0].no_kuitansi);
         const { error } = await supabase.storage.from("foto-serah-terima")
           .upload(path, await compressImageToJpeg(foto), { contentType: "image/jpeg", upsert: false });
         if (error) throw new Error(`Gagal mengunggah foto: ${error.message}`);

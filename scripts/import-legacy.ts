@@ -3,7 +3,8 @@
  * Aman dijalankan ulang (idempotent) dan mencetak laporan rekonsiliasi jumlah baris & total.
  *
  * Penggunaan:
- *   npx tsx scripts/import-legacy.ts --dir ./legacy-csv
+ *   npx tsx scripts/import-legacy.ts --dir ./legacy-csv [--kelompok <id-kelompok>]
+ *   Tanpa --kelompok, data masuk ke Kelompok Tani 1.
  *
  * File CSV yang didukung di dalam folder:
  *   Pengaturan.csv, RDKK.csv, Jatah.csv, JatahKelompok.csv, Transaksi.csv, Kas.csv
@@ -84,6 +85,9 @@ function readCsvIfExists(dir: string, filename: string): Array<Record<string, un
 async function main() {
   const dirArgIdx = process.argv.indexOf("--dir");
   const dir = dirArgIdx >= 0 ? process.argv[dirArgIdx + 1] : "./legacy-csv";
+  const kelArgIdx = process.argv.indexOf("--kelompok");
+  const kelompok_id =
+    kelArgIdx >= 0 ? process.argv[kelArgIdx + 1] : "00000000-0000-4000-8000-000000000001";
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -110,8 +114,8 @@ async function main() {
   }
 
   // Pastikan musim 2026 ada
-  await supabase.from("musim").upsert({ tahun: 2026, aktif: true, terkunci: false });
-  await supabase.from("pengaturan").upsert({ tahun: 2026 });
+  await supabase.from("musim").upsert({ kelompok_id, tahun: 2026, aktif: true, terkunci: false });
+  await supabase.from("pengaturan").upsert({ kelompok_id, tahun: 2026 });
 
   // 1. Impor RDKK + anggota
   const anggotaMap = new Map<string, string>(); // `${tahun}:${no}` -> anggota_id
@@ -129,21 +133,23 @@ async function main() {
       .from("anggota")
       .upsert(
         {
+          kelompok_id,
           nik,
           nama,
           aktif: true,
           perlu_cek_jatah: Boolean(flag),
           catatan_cek: flag?.catatanCek ?? null,
         },
-        { onConflict: "nik" }
+        { onConflict: "kelompok_id,nik" }
       )
       .select("id")
       .single();
     if (aErr || !anggota) throw new Error(`Gagal upsert anggota ${nama}: ${aErr?.message}`);
 
-    await supabase.from("musim").upsert({ tahun, aktif: tahun === 2026, terkunci: false });
+    await supabase.from("musim").upsert({ kelompok_id, tahun, aktif: tahun === 2026, terkunci: false });
     await supabase.from("rdkk").upsert(
       {
+        kelompok_id,
         tahun,
         anggota_id: anggota.id,
         no_anggota: no,
@@ -168,6 +174,7 @@ async function main() {
     if (!anggotaId) continue;
     await supabase.from("jatah_anggota").upsert(
       {
+        kelompok_id,
         tahun,
         anggota_id: anggotaId,
         urea_karung: Number(j["Urea (karung)"] || 0),
@@ -181,6 +188,7 @@ async function main() {
   for (const k of kelRows) {
     const tahun = Number(k["Tahun"] || 2026);
     await supabase.from("jatah_kelompok").upsert({
+      kelompok_id,
       tahun,
       urea_karung: Number(k["Urea (karung)"] || 0),
       npk_karung: Number(k["NPK (karung)"] || 0),
@@ -207,6 +215,7 @@ async function main() {
 
     await supabase.from("transaksi").upsert(
       {
+        kelompok_id,
         no_kuitansi: String(t["No Kuitansi"]).trim(),
         tahun,
         tanggal: String(t["Tanggal"]).slice(0, 10),
@@ -224,7 +233,7 @@ async function main() {
         tgl_terima: t["Tgl Terima"] ? String(t["Tgl Terima"]).slice(0, 10) : null,
         keterangan: t["Bukti"] ? String(t["Bukti"]).trim() : null,
       },
-      { onConflict: "no_kuitansi" }
+      { onConflict: "kelompok_id,no_kuitansi" }
     );
   }
 
@@ -235,6 +244,7 @@ async function main() {
     const jumlah = Number(k["Keluar"] || 0);
     if (jumlah <= 0) continue;
     await supabase.from("kas").insert({
+      kelompok_id,
       tahun,
       tanggal,
       pos: String(k["Pos"]) === "Tambahan" ? "Tambahan" : "Pupuk",

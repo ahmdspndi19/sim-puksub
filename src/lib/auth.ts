@@ -13,7 +13,9 @@ export const getCurrentUser = cache(async (): Promise<{ userId: string; profile:
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, username, nama, peran, aktif, wajib_ganti_password, created_at")
+    .select(
+      "id, username, nama, peran, aktif, wajib_ganti_password, created_at, kelompok_id, super_admin, kelompok:kelompok(id, nama, desa)"
+    )
     .eq("id", userId)
     .single();
 
@@ -21,7 +23,7 @@ export const getCurrentUser = cache(async (): Promise<{ userId: string; profile:
 
   return {
     userId,
-    profile: profile as Profile,
+    profile: profile as unknown as Profile,
   };
 });
 

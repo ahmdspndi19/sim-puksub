@@ -21,7 +21,11 @@ export async function POST(request: Request) {
     }
 
     // WAJIB: Backup dibuat dulu; jika gagal, reset dibatalkan!
-    const backup = await createFullBackup("sebelum_reset", current.userId);
+    const backup = await createFullBackup(
+      current.profile.kelompok_id,
+      "sebelum_reset",
+      current.userId
+    );
 
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("rpc_reset_tahun", {

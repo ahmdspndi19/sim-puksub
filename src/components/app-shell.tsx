@@ -14,6 +14,7 @@ import {
   UserCog,
   Wrench,
   ShieldCheck,
+  Building2,
   LogOut,
   KeyRound,
   WifiOff,
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
   { href: "/stok", label: "Stok", icon: Package, roles: ["admin", "bendahara", "petugas", "viewer"] },
   { href: "/kas", label: "Kas", icon: Wallet, roles: ["admin", "bendahara", "petugas", "viewer"] },
   { href: "/laporan", label: "Laporan", icon: FileSpreadsheet, roles: ["admin", "bendahara", "petugas", "viewer"] },
+  { href: "/kelompok", label: "Kelompok", icon: Building2, roles: ["admin"], superOnly: true },
   { href: "/pengaturan", label: "Pengaturan", icon: Settings, roles: ["admin"] },
   { href: "/pengguna", label: "Pengguna", icon: UserCog, roles: ["admin"] },
   { href: "/perawatan", label: "Perawatan", icon: Wrench, roles: ["admin"] },
@@ -92,7 +94,10 @@ export function AppShell({
     };
   }, []);
 
-  const visibleNav = NAV_ITEMS.filter((item) => item.roles.includes(profile.peran));
+  const visibleNav = NAV_ITEMS.filter(
+    (item) => item.roles.includes(profile.peran) && (!item.superOnly || profile.super_admin)
+  );
+  const namaKelompok = profile.kelompok?.nama ?? "Kelompok Tani";
   const mobilePrimary = visibleNav.filter((item) => MOBILE_PRIMARY.includes(item.href));
 
   function handleTahunChange(newTahun: string) {
@@ -171,9 +176,9 @@ export function AppShell({
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#3f7a4c] font-bold">
             PT
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="text-base font-bold leading-tight">PupukTani</div>
-            <div className="text-xs text-white/80">Pupuk Subsidi</div>
+            <div className="truncate text-xs text-white/80" title={namaKelompok}>{namaKelompok}</div>
           </div>
         </div>
 
@@ -229,11 +234,14 @@ export function AppShell({
       <div className="flex min-h-screen flex-col md:pl-56">
         {/* Top bar */}
         <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#dfe5dc] bg-white/95 px-4 py-3 backdrop-blur-sm md:px-6">
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex min-w-0 items-center gap-2 md:hidden">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1f4d2e] text-xs font-bold text-white">
               PT
             </div>
-            <span className="font-bold text-[#1f4d2e]">PupukTani</span>
+            <div className="min-w-0">
+              <div className="font-bold leading-tight text-[#1f4d2e]">PupukTani</div>
+              <div className="truncate text-xs text-[#5b6b56]">{namaKelompok}</div>
+            </div>
           </div>
 
           <div className="hidden text-sm text-[#5b6b56] md:block">

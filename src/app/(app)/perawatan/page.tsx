@@ -9,7 +9,7 @@ export default async function PerawatanPage({
 }: {
   searchParams: Promise<{ tahun?: string }>;
 }) {
-  await requireUser(["admin"]);
+  const { profile } = await requireUser(["admin"]);
   const params = await searchParams;
   const musimList = await getMusimList();
   const tahun = await resolveTahun(params.tahun, musimList);
@@ -17,6 +17,7 @@ export default async function PerawatanPage({
   const { data } = await admin
     .from("backup_log")
     .select("*")
+    .eq("kelompok_id", profile.kelompok_id)
     .order("created_at", { ascending: false })
     .limit(50);
 

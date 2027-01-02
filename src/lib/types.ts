@@ -7,6 +7,12 @@ export type StatusTerima = "Belum" | "Sudah";
 export type PosKas = "Pupuk" | "Tambahan";
 export type TipeKas = "masuk" | "keluar" | "saldo_awal";
 
+export interface Kelompok {
+  id: string;
+  nama: string;
+  desa: string | null;
+}
+
 export interface Profile {
   id: string;
   username: string;
@@ -15,6 +21,10 @@ export interface Profile {
   aktif: boolean;
   wajib_ganti_password: boolean;
   created_at?: string;
+  /** Kelompok milik pengguna (untuk super admin: kelompok yang sedang dibuka) */
+  kelompok_id: string;
+  super_admin: boolean;
+  kelompok?: Kelompok | null;
 }
 
 export interface Musim {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
   const current = await getCurrentUser();
@@ -12,6 +13,13 @@ export async function GET(request: Request) {
   const path = searchParams.get("path");
   if (!path || path.includes("..")) {
     return NextResponse.json({ error: "Path foto tidak valid." }, { status: 400 });
+  }
+
+  // RLS: hanya foto yang tercatat pada transaksi kelompok sendiri
+  const supabase = await createClient();
+  const { data: milik } = await supabase.from("transaksi").select("id").eq("foto_path", path).limit(1);
+  if (!milik?.length) {
+    return NextResponse.json({ error: "Foto tidak ditemukan." }, { status: 404 });
   }
 
   const admin = createAdminClient();

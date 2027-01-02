@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { listPengguna } from "@/lib/pengguna";
 import { penggunaSchema, passwordSchema } from "@/lib/validation";
 import { usernameToEmail } from "@/lib/utils";
 
@@ -9,11 +10,7 @@ export async function GET() {
   if (!current || current.profile.peran !== "admin") {
     return NextResponse.json({ error: "Hanya admin." }, { status: 403 });
   }
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id, username, nama, peran, aktif, wajib_ganti_password, created_at")
-    .order("username", { ascending: true });
+  const { data, error } = await listPengguna(current.profile);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data });
 }
@@ -54,6 +51,20 @@ export async function POST(request: Request) {
         }
       }
 
+      // Hanya akun di kelompok ini; akun super admin hanya bisa diubah pemiliknya
+      const { data: target } = await admin
+        .from("profiles")
+        .select("username, kelompok_id, super_admin")
+        .eq("id", id)
+        .maybeSingle();
+      if (
+        !target ||
+        target.kelompok_id !== current.profile.kelompok_id ||
+        (target.super_admin && id !== current.userId)
+      ) {
+        return NextResponse.json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
+      }
+
       const { error: profErr } = await admin
         .from("profiles")
         .update({ nama, peran, aktif })
@@ -72,7 +83,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: "Gagal mereset password." }, { status: 500 });
         }
         await admin.from("profiles").update({ wajib_ganti_password: true }).eq("id", id);
-        await admin.from("login_attempts").delete().eq("username", username);
+        await admin.from("login_attempts").delete().eq("username", target.username);
       }
 
       return NextResponse.json({ ok: true });
@@ -104,6 +115,7 @@ export async function POST(request: Request) {
 
     const { error: insertErr } = await admin.from("profiles").insert({
       id: created.user.id,
+      kelompok_id: current.profile.kelompok_id,
       username,
       nama,
       peran,

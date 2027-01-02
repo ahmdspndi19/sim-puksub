@@ -8,6 +8,8 @@
  *   SEED_ADMIN_USERNAME (default: admin)
  *   SEED_ADMIN_NAME (default: Admin Kelompok Tani)
  *   SEED_ADMIN_PASSWORD (min 8 karakter, WAJIB)
+ *
+ * Akun ini menjadi super admin: bisa menambah dan berpindah antar kelompok tani.
  */
 import { createClient } from "@supabase/supabase-js";
 
@@ -55,6 +57,8 @@ async function main() {
 
   const { error: profErr } = await supabase.from("profiles").upsert({
     id: userId,
+    kelompok_id: "00000000-0000-4000-8000-000000000001", // Kelompok Tani 1 (dari migrasi)
+    super_admin: true,
     username,
     nama,
     peran: "admin",

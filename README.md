@@ -4,6 +4,7 @@ Migrasi dari Google Apps Script + Google Sheets ke **Next.js (App Router, TypeSc
 
 ## Fitur Utama
 
+- **Multi Kelompok Tani:** Setiap kelompok memiliki anggota, musim, harga, transaksi, kas, stok, pengguna, audit, dan backup sendiri. Pemisahan ditegakkan di database (RLS & RPC).
 - **Autentikasi & Peran (RBAC):** Login `username` + `password` (dipetakan ke `username@pupuktani.local`), 4 peran (`admin`, `bendahara`, `petugas`, `viewer`), rate limit 5x gagal = kunci 15 menit, wajib ganti password awal, dan hak akses diperiksa di server & RLS.
 - **Integritas Data Transaksional:** Semua mutasi penebusan, pembayaran, serah terima, pembatalan, kas, stok, jatah, dan reset dijalankan lewat RPC Postgres dengan `pg_advisory_xact_lock` per tahun sehingga aman dari race condition.
 - **Nomor Kuitansi Unik:** Format `KW-2026-0001` dari tabel counter per tahun (tidak pernah dipakai ulang).
@@ -40,7 +41,8 @@ Jalankan migrasi di Supabase SQL Editor atau lewat Supabase CLI:
 1. `supabase/migrations/20260101000000_init_pupuktani.sql`
 2. `supabase/migrations/20260101000001_rpc_functions.sql`
 3. `supabase/migrations/20261229000100_penebusan_ringkas.sql` dan `20261229000200_hapus_batas_harian.sql`
-4. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
+4. `supabase/migrations/20270102000000_multi_kelompok.sql`
+5. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
 
 Di dashboard Supabase → **Authentication → Providers → Email**:
 - Matikan **Allow new users to sign up** (tidak ada pendaftaran publik).
@@ -53,6 +55,20 @@ npx tsx scripts/seed-admin.ts
 ```
 
 Login pertama akan meminta admin mengganti password awal.
+
+## Mengelola Beberapa Kelompok Tani
+
+- **Super admin** (admin pertama) melihat menu **Kelompok**. Admin biasa, bendahara, petugas, dan viewer hanya melihat data kelompoknya sendiri.
+- Menambah kelompok: **Kelompok → Tambah Kelompok → Buka**, lalu atur harga di **Pengaturan**, buat akun pengurus di **Pengguna**, dan isi anggota di **Anggota**.
+- Satu akun hanya milik satu kelompok. Username harus unik di seluruh kelompok.
+- NIK, nomor anggota, dan nomor kuitansi unik per kelompok.
+- Super admin bekerja pada satu kelompok dalam satu waktu. Setelah berpindah, muat ulang tab lain yang masih terbuka dengan akun yang sama.
+
+### Memperbarui instalasi lama
+
+1. Buat backup lewat menu **Perawatan** atau dashboard Supabase.
+2. Jalankan `20270102000000_multi_kelompok.sql`, lalu langsung deploy kode terbaru.
+3. Data lama masuk ke **Kelompok Tani 1** (ganti namanya di menu **Kelompok**). Admin aktif yang paling lama menjadi super admin.
 
 ## 4. Impor Data Lama / RDKK 2026
 

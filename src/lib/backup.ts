@@ -14,7 +14,20 @@ const BACKUP_TABLES = [
   "stok_masuk",
 ] as const;
 
+export type BackupTable = (typeof BACKUP_TABLES)[number];
+export const RESTORE_ORDER = BACKUP_TABLES;
+
+export function conflictKey(table: BackupTable): string {
+  if (table === "musim" || table === "pengaturan" || table === "jatah_kelompok" || table === "kuitansi_counter") {
+    return "kelompok_id,tahun";
+  }
+  return table === "jatah_anggota" ? "tahun,anggota_id" : "id";
+}
+
+const PAGE = 1000; // batas baris per permintaan Supabase
+
 export async function createFullBackup(
+  kelompokId: string,
   tipe: "manual" | "mingguan" | "sebelum_reset",
   dibuatOleh: string | null
 ) {
@@ -22,11 +35,19 @@ export async function createFullBackup(
   const payload: Record<string, Array<Record<string, unknown>>> = {};
 
   for (const table of BACKUP_TABLES) {
-    const { data, error } = await admin.from(table).select("*");
-    if (error) {
-      throw new Error(`Gagal membaca tabel ${table}: ${error.message}`);
+    const rows: Array<Record<string, unknown>> = [];
+    for (let from = 0; ; from += PAGE) {
+      let query = admin.from(table).select("*").eq("kelompok_id", kelompokId);
+      // urutan tetap agar pembagian halaman tidak melewatkan baris
+      for (const col of conflictKey(table).split(",")) query = query.order(col);
+      const { data, error } = await query.range(from, from + PAGE - 1);
+      if (error) {
+        throw new Error(`Gagal membaca tabel ${table}: ${error.message}`);
+      }
+      rows.push(...(data ?? []));
+      if ((data?.length ?? 0) < PAGE) break;
     }
-    payload[table] = (data ?? []) as Array<Record<string, unknown>>;
+    payload[table] = rows;
   }
 
   const now = new Date();
@@ -35,8 +56,9 @@ export async function createFullBackup(
 
   const jsonContent = JSON.stringify(
     {
-      version: 1,
+      version: 2,
       app: "PupukTani",
+      kelompok_id: kelompokId,
       created_at: now.toISOString(),
       tipe,
       tables: payload,
@@ -50,8 +72,8 @@ export async function createFullBackup(
     BACKUP_TABLES.map((t) => ({ name: t, rows: payload[t] }))
   );
 
-  const pathJson = `${nama}.json`;
-  const pathXlsx = `${nama}.xlsx`;
+  const pathJson = `${kelompokId}/${nama}.json`;
+  const pathXlsx = `${kelompokId}/${nama}.xlsx`;
 
   const { error: uploadJsonErr } = await admin.storage
     .from("backups")
@@ -76,6 +98,7 @@ export async function createFullBackup(
   const { data: logRow, error: logErr } = await admin
     .from("backup_log")
     .insert({
+      kelompok_id: kelompokId,
       nama,
       tipe,
       path_json: pathJson,

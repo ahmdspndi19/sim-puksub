@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createFullBackup } from "@/lib/backup";
+import { conflictKey, createFullBackup, RESTORE_ORDER } from "@/lib/backup";
 
 export async function GET(request: Request) {
   const current = await getCurrentUser();
@@ -12,10 +12,15 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const downloadPath = searchParams.get("download");
   const admin = createAdminClient();
+  const kelompokId = current.profile.kelompok_id;
 
   if (downloadPath) {
-    if (downloadPath.includes("..")) {
-      return NextResponse.json({ error: "Path tidak valid." }, { status: 400 });
+    // Hanya file yang tercatat di riwayat backup kelompok ini
+    const milik = (column: "path_json" | "path_xlsx") =>
+      admin.from("backup_log").select("id").eq("kelompok_id", kelompokId).eq(column, downloadPath).limit(1);
+    const [json, xlsx] = await Promise.all([milik("path_json"), milik("path_xlsx")]);
+    if (!json.data?.length && !xlsx.data?.length) {
+      return NextResponse.json({ error: "File backup tidak ditemukan." }, { status: 404 });
     }
     const { data, error } = await admin.storage
       .from("backups")
@@ -29,6 +34,7 @@ export async function GET(request: Request) {
   const { data, error } = await admin
     .from("backup_log")
     .select("*")
+    .eq("kelompok_id", kelompokId)
     .order("created_at", { ascending: false })
     .limit(50);
 
@@ -50,36 +56,51 @@ export async function POST(request: Request) {
       // Mode restore dari file backup JSON
       if (body.action === "restore" && body.tables) {
         const admin = createAdminClient();
-        const order = [
-          "musim",
-          "pengaturan",
-          "anggota",
-          "rdkk",
-          "jatah_anggota",
-          "jatah_kelompok",
-          "kuitansi_counter",
-          "transaksi",
-          "kas",
-          "stok_masuk",
-        ] as const;
+        const kelompokId = current.profile.kelompok_id;
+        // Semua baris dipaksa masuk ke kelompok yang sedang dibuka
+        const rowsByTable = new Map(
+          RESTORE_ORDER.map((table) => {
+            const rows: unknown = body.tables[table];
+            return [
+              table,
+              Array.isArray(rows)
+                ? rows.map((r: Record<string, unknown>) => ({ ...r, kelompok_id: kelompokId }))
+                : [],
+            ] as const;
+          })
+        );
+
+        // Tolak sebelum menulis apa pun bila ID sudah dipakai kelompok lain,
+        // karena upsert berdasarkan ID akan mengambil alih data tersebut.
+        for (const [table, rows] of rowsByTable) {
+          if (conflictKey(table) !== "id") continue;
+          const ids = rows.map((r) => (r as Record<string, unknown>).id).filter(Boolean) as string[];
+          for (let i = 0; i < ids.length; i += 100) {
+            const { data, error } = await admin
+              .from(table)
+              .select("id")
+              .in("id", ids.slice(i, i + 100))
+              .neq("kelompok_id", kelompokId)
+              .limit(1);
+            if (error) {
+              return NextResponse.json({ error: `Gagal memeriksa tabel ${table}.` }, { status: 500 });
+            }
+            if (data.length > 0) {
+              return NextResponse.json(
+                { error: "File backup ini milik kelompok lain. Pemulihan dibatalkan." },
+                { status: 400 }
+              );
+            }
+          }
+        }
 
         const restored: Record<string, number> = {};
-        for (const table of order) {
-          const rows = body.tables[table];
-          if (!Array.isArray(rows) || rows.length === 0) {
+        for (const [table, rows] of rowsByTable) {
+          if (rows.length === 0) {
             restored[table] = 0;
             continue;
           }
-          const conflictKey =
-            table === "musim" || table === "pengaturan" || table === "jatah_kelompok" || table === "kuitansi_counter"
-              ? "tahun"
-              : table === "jatah_anggota"
-              ? "tahun,anggota_id"
-              : "id";
-
-          const { error } = await admin
-            .from(table)
-            .upsert(rows, { onConflict: conflictKey });
+          const { error } = await admin.from(table).upsert(rows, { onConflict: conflictKey(table) });
           if (error) {
             return NextResponse.json(
               { error: `Gagal memulihkan tabel ${table}: ${error.message}` },
@@ -92,7 +113,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const log = await createFullBackup("manual", current.userId);
+    const log = await createFullBackup(current.profile.kelompok_id, "manual", current.userId);
     return NextResponse.json({ ok: true, backup: log });
   } catch (err) {
     return NextResponse.json(

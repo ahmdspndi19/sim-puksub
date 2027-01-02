@@ -13,6 +13,7 @@ import {
   Eye,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { buatPathFoto } from "@/lib/foto";
 import { compressImageToJpeg } from "@/lib/image";
 import { formatRupiah, formatTanggal, todayWita } from "@/lib/utils";
 import {
@@ -158,7 +159,7 @@ export function PenebusanClient({
       let fotoPath: string | null = null;
       if (terimaFile) {
         const compressed = await compressImageToJpeg(terimaFile);
-        const path = `${tahun}/${terimaTarget.no_kuitansi}-${Date.now()}.jpg`;
+        const path = await buatPathFoto(supabase, tahun, terimaTarget.no_kuitansi);
         const { error: uploadErr } = await supabase.storage
           .from("foto-serah-terima")
           .upload(path, compressed, { contentType: "image/jpeg", upsert: false });

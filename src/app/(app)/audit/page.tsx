@@ -4,11 +4,12 @@ import { Badge, Card } from "@/components/ui/primitives";
 import type { AuditLogItem } from "@/lib/types";
 
 export default async function AuditPage() {
-  await requireUser(["admin"]);
+  const { profile } = await requireUser(["admin"]);
   const admin = createAdminClient();
   const { data } = await admin
     .from("audit_log")
     .select("*")
+    .eq("kelompok_id", profile.kelompok_id)
     .order("waktu", { ascending: false })
     .limit(200);
 

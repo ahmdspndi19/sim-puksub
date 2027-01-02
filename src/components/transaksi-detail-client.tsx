@@ -10,9 +10,11 @@ import type { TransaksiDetail } from "@/lib/types";
 export function TransaksiDetailClient({
   trx,
   tahun,
+  namaKelompok,
 }: {
   trx: TransaksiDetail;
   tahun: number;
+  namaKelompok: string;
 }) {
   const [fotoUrl, setFotoUrl] = React.useState<string | null>(null);
   const [fotoErr, setFotoErr] = React.useState("");
@@ -69,7 +71,7 @@ export function TransaksiDetailClient({
             <h1 className="text-xl font-bold text-[#1f4d2e]">
               Bukti Bayar Pupuk Subsidi
             </h1>
-            <p className="text-sm text-[#5b6b56]">Kelompok Tani — PupukTani</p>
+            <p className="text-sm text-[#5b6b56]">{namaKelompok} — PupukTani</p>
           </div>
           <div className="text-right">
             <div className="text-lg font-bold">{trx.no_kuitansi}</div>
