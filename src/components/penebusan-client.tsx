@@ -377,7 +377,7 @@ export function PenebusanClient({
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden overflow-x-auto lg:block">
+            <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="hidden overflow-x-auto lg:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -558,7 +558,7 @@ export function PenebusanClient({
                         )}
                         <Link
                           href={`/transaksi/${t.id}?tahun=${tahun}`}
-                          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#b9c4b3] px-3 text-sm font-medium"
+                          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#6f7f6a] px-3 text-sm font-medium"
                         >
                           <Printer className="h-4 w-4" />
                           Detail

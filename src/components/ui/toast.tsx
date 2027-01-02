@@ -5,10 +5,13 @@ export function Toast({ msg, onClose }: { msg: { type: "ok" | "err"; text: strin
   if (!msg) return null;
   return (
     <button type="button" role={msg.type === "err" ? "alert" : "status"} onClick={onClose}
-      className={`no-print fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md rounded-xl border px-4 py-3 text-left text-sm font-medium shadow-lg md:bottom-6 ${
+      className={`no-print fixed inset-x-4 bottom-32 z-[60] mx-auto max-w-md rounded-xl border px-4 py-3 text-left text-sm font-medium shadow-lg md:bottom-6 ${
         msg.type === "ok" ? "border-[#166534] bg-[#dcfce7] text-[#166534]" : "border-[#991b1b] bg-[#fee2e2] text-[#991b1b]"
       }`}>
-      {msg.text} <span aria-hidden className="float-right pl-3">✕</span>
+      {msg.type === "err" && <strong>Gagal: </strong>}
+      {/failed to fetch|networkerror|load failed/i.test(msg.text)
+        ? "Tidak tersambung ke server. Periksa internet Anda, lalu cek dulu apakah data sudah tersimpan sebelum mengulang."
+        : msg.text} <span aria-hidden className="float-right pl-3">✕</span>
     </button>
   );
 }

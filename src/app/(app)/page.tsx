@@ -8,13 +8,14 @@ import {
   resolveTahun,
 } from "@/lib/data";
 import { BerandaClient } from "@/components/beranda-client";
+import { canPerform } from "@/lib/types";
 
 export default async function BerandaPage({
   searchParams,
 }: {
   searchParams: Promise<{ tahun?: string }>;
 }) {
-  await requireUser();
+  const { profile } = await requireUser();
   const params = await searchParams;
   const musimList = await getMusimList();
   const tahun = await resolveTahun(params.tahun, musimList);
@@ -29,6 +30,8 @@ export default async function BerandaPage({
   return (
     <BerandaClient
       tahun={tahun}
+      peran={profile.peran}
+      bolehOperasional={canPerform(profile.peran, "operasional")}
       anggota={anggota}
       transaksi={transaksi}
       jatahKelompok={jatahKelompok}

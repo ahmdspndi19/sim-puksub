@@ -36,7 +36,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#f4f6f1] px-4 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#f4f6f1] px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1f4d2e] text-white shadow-md">
@@ -51,13 +51,15 @@ export default function LoginPage() {
         <Card className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">Nama pengguna (username)</Label>
               <Input
                 id="username"
                 name="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
+                aria-describedby={error ? "login-error" : undefined}
+                spellCheck={false}
                 autoCapitalize="none"
                 placeholder="Contoh: admin"
                 required
@@ -65,7 +67,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Kata sandi (password)</Label>
               <PasswordInput
                 id="password"
                 name="password"
@@ -79,6 +81,7 @@ export default function LoginPage() {
 
             {error && (
               <div
+                id="login-error"
                 role="alert"
                 className="rounded-lg bg-[#fee2e2] px-3 py-2.5 text-sm font-medium text-[#991b1b]"
               >
@@ -97,6 +100,6 @@ export default function LoginPage() {
           </p>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

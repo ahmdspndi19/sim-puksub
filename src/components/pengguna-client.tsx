@@ -2,32 +2,53 @@
 
 import { Toast } from "@/components/ui/toast";
 import * as React from "react";
-import { UserPlus, Edit2 } from "lucide-react";
-import type { Profile, UserRole } from "@/lib/types";
+import { useRouter } from "next/navigation";
+import { UserPlus, Edit2, Trash2 } from "lucide-react";
+import type { Kelompok, Profile, UserRole } from "@/lib/types";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
 import { PasswordInput } from "@/components/ui/password-input";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+
+const PERAN: Record<UserRole, { label: string; hak: string }> = {
+  admin: { label: "Admin", hak: "Semua akses, termasuk anggota, harga, pengguna, backup, dan reset." },
+  ketua: { label: "Ketua", hak: "Penebusan, terima uang, kas, stok masuk, dan serah terima." },
+  sekretaris: { label: "Sekretaris", hak: "Penebusan, terima uang, kas, stok masuk, dan serah terima." },
+  bendahara: { label: "Bendahara", hak: "Penebusan, terima uang, kas, dan batalkan transaksi yang belum diserahkan." },
+  petugas: { label: "Petugas", hak: "Penebusan, stok masuk, dan serah terima." },
+  viewer: { label: "Viewer", hak: "Hanya melihat Beranda dan Laporan." },
+};
+const DAFTAR_PERAN = Object.keys(PERAN) as UserRole[];
 
 export function PenggunaClient({
   currentUserId,
   initialUsers,
+  kelompokId,
+  kelompokList,
 }: {
   currentUserId: string;
   initialUsers: Profile[];
+  kelompokId: string;
+  /** Kosong untuk admin biasa */
+  kelompokList: Kelompok[];
 }) {
+  const router = useRouter();
+  const [filterPeran, setFilterPeran] = React.useState<UserRole | "">("");
+  const [hapus, setHapus] = React.useState<Profile | null>(null);
+  const [menghapus, setMenghapus] = React.useState(false);
   const [users, setUsers] = React.useState<Profile[]>(initialUsers);
   const [open, setOpen] = React.useState(false);
   const [editId, setEditId] = React.useState<string | null>(null);
   const [username, setUsername] = React.useState("");
   const [nama, setNama] = React.useState("");
-  const [peran, setPeran] = React.useState<UserRole>("petugas");
+  const [peran, setPeran] = React.useState<UserRole>("ketua");
   const [aktif, setAktif] = React.useState(true);
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [msg, setMsg] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   async function reload() {
-    const res = await fetch("/api/pengguna");
+    const res = await fetch(`/api/pengguna?kelompok=${kelompokId}`);
     const json = await res.json();
     if (res.ok && json.data) setUsers(json.data);
   }
@@ -36,7 +57,7 @@ export function PenggunaClient({
     setEditId(null);
     setUsername("");
     setNama("");
-    setPeran("petugas");
+    setPeran("ketua");
     setAktif(true);
     setPassword("");
     setOpen(true);
@@ -62,6 +83,7 @@ export function PenggunaClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: editId || undefined,
+          kelompok_id: kelompokList.length ? kelompokId : undefined,
           username: username.trim().toLowerCase(),
           nama: nama.trim(),
           peran,
@@ -84,13 +106,36 @@ export function PenggunaClient({
     }
   }
 
+  async function handleHapus() {
+    if (!hapus) return;
+    setMenghapus(true);
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/pengguna?id=${hapus.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal menghapus pengguna.");
+      setMsg({ type: "ok", text: `Pengguna ${hapus.username} dihapus.` });
+      await reload();
+    } catch (err) {
+      setMsg({ type: "err", text: err instanceof Error ? err.message : "Gagal menghapus." });
+    } finally {
+      setMenghapus(false);
+      setHapus(null);
+    }
+  }
+
+  const tampil = filterPeran ? users.filter((u) => u.peran === filterPeran) : users;
+  const kelompok = kelompokList.find((k) => k.id === kelompokId);
+  const bisaHapus = (u: Profile) => u.id !== currentUserId && !u.super_admin;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-[#1d2a1a]">Kelola Pengguna</h1>
           <p className="text-sm text-[#5b6b56]">
-            Tambah pengurus, atur peran, nonaktifkan akun, atau reset password.
+            Tambah pengurus, atur peran, nonaktifkan akun, atau reset password. Ketua dan Sekretaris
+            dapat menginput data; kontrol penuh hanya untuk Admin.
           </p>
         </div>
         <Button onClick={openNew}>
@@ -101,20 +146,66 @@ export function PenggunaClient({
 
       <Toast msg={msg} onClose={() => setMsg(null)} />
 
+      <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
+        {kelompokList.length > 0 && (
+          <div>
+            <Label htmlFor="f-kelompok">Kelompok</Label>
+            <Select
+              id="f-kelompok"
+              value={kelompokId}
+              onChange={(e) => router.push(`/pengguna?kelompok=${e.target.value}`)}
+            >
+              {kelompokList.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.nama}
+                  {k.aktif ? "" : " (nonaktif)"}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
+        <div>
+          <Label htmlFor="f-peran">Saring peran</Label>
+          <Select id="f-peran" value={filterPeran} onChange={(e) => setFilterPeran(e.target.value as UserRole | "")}>
+            <option value="">Semua peran ({users.length})</option>
+            {DAFTAR_PERAN.map((p) => (
+              <option key={p} value={p}>
+                {PERAN[p].label} ({users.filter((u) => u.peran === p).length})
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      {kelompok && kelompok.aktif === false && (
+        <p className="text-sm text-[#92400e]">
+          Kelompok ini nonaktif. Akunnya baru bisa masuk setelah kelompok diaktifkan.
+        </p>
+      )}
+
       <Card>
         <>
+        {tampil.length === 0 && (
+          <p className="py-6 text-center text-sm text-[#5b6b56]">Belum ada pengguna.</p>
+        )}
         <div className="divide-y divide-[#e8ede5] md:hidden">
-            {users.map((u) => (
+            {tampil.map((u) => (
               <div key={u.id} className="flex items-center justify-between gap-2 py-3 text-sm">
                 <div className="min-w-0">
                   <div className="font-semibold">{u.nama}{u.id === currentUserId ? " (Anda)" : ""}</div>
                   <div className="text-[#5b6b56]">{u.username} · {u.peran} · {u.aktif ? "Aktif" : "Nonaktif"}</div>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => openEdit(u)}>Ubah / Reset</Button>
+                <div className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="outline" onClick={() => openEdit(u)}>Ubah / Reset</Button>
+                  {bisaHapus(u) && (
+                    <Button size="sm" variant="danger" aria-label={`Hapus ${u.username}`} onClick={() => setHapus(u)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
-        <div className="hidden overflow-x-auto md:block">
+        <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -126,7 +217,7 @@ export function PenggunaClient({
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {tampil.map((u) => (
                 <tr key={u.id} className="border-b border-[#eef2ea]">
                   <td className="py-2.5 pr-3 font-mono font-semibold">{u.username}</td>
                   <td className="py-2.5 pr-3">
@@ -146,6 +237,12 @@ export function PenggunaClient({
                       <Edit2 className="h-3.5 w-3.5" />
                       Ubah / Reset
                     </Button>
+                    {bisaHapus(u) && (
+                      <Button size="sm" variant="danger" className="ml-2" onClick={() => setHapus(u)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -191,10 +288,11 @@ export function PenggunaClient({
                 onChange={(e) => setPeran(e.target.value as UserRole)}
                 disabled={editId === currentUserId}
               >
-                <option value="admin">Admin</option>
-                <option value="bendahara">Bendahara</option>
-                <option value="petugas">Petugas</option>
-                <option value="viewer">Viewer</option>
+                {DAFTAR_PERAN.map((p) => (
+                  <option key={p} value={p}>
+                    {PERAN[p].label}
+                  </option>
+                ))}
               </Select>
             </div>
             <div>
@@ -210,6 +308,7 @@ export function PenggunaClient({
               </Select>
             </div>
           </div>
+          <p className="text-xs text-[#5b6b56]">Hak akses: {PERAN[peran].hak}</p>
           <div>
             <Label htmlFor="u-pwd">
               Password {editId ? "(kosongkan jika tidak direset)" : "(min. 8 karakter)"}
@@ -233,6 +332,21 @@ export function PenggunaClient({
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(hapus)}
+        title="Hapus Pengguna"
+        message={
+          <>
+            Hapus akun <strong>{hapus?.username}</strong> ({hapus?.nama}) secara permanen?
+          </>
+        }
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={menghapus}
+        onConfirm={handleHapus}
+        onClose={() => setHapus(null)}
+      />
     </div>
   );
 }

@@ -105,9 +105,10 @@ export function Modal({
             type="button"
             onClick={() => onCloseRef.current()}
             aria-label="Tutup jendela"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#5b6b56] hover:bg-[#e8ede5]"
+            className="flex shrink-0 items-center justify-center gap-1 rounded-lg px-3 text-[#5b6b56] hover:bg-[#e8ede5]"
           >
             <X className="h-5 w-5" />
+            <span>Tutup</span>
           </button>
         </div>
         <div data-modal-body>{children}</div>

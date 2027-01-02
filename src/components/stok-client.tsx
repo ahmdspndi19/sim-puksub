@@ -194,7 +194,7 @@ export function StokClient({
                 </div>
               ))}
             </div>
-          <div className="hidden overflow-x-auto md:block">
+          <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">

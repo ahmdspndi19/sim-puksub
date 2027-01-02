@@ -5,7 +5,7 @@ Migrasi dari Google Apps Script + Google Sheets ke **Next.js (App Router, TypeSc
 ## Fitur Utama
 
 - **Multi Kelompok Tani:** Setiap kelompok memiliki anggota, musim, harga, transaksi, kas, stok, pengguna, audit, dan backup sendiri. Pemisahan ditegakkan di database (RLS & RPC).
-- **Autentikasi & Peran (RBAC):** Login `username` + `password` (dipetakan ke `username@pupuktani.local`), 4 peran (`admin`, `bendahara`, `petugas`, `viewer`), rate limit 5x gagal = kunci 15 menit, wajib ganti password awal, dan hak akses diperiksa di server & RLS.
+- **Autentikasi & Peran (RBAC):** Login `username` + `password` (dipetakan ke `username@pupuktani.local`), 6 peran (`admin`, `ketua`, `sekretaris`, `bendahara`, `petugas`, `viewer`), rate limit 5x gagal = kunci 15 menit, wajib ganti password awal, dan hak akses diperiksa di server & RLS.
 - **Integritas Data Transaksional:** Semua mutasi penebusan, pembayaran, serah terima, pembatalan, kas, stok, jatah, dan reset dijalankan lewat RPC Postgres dengan `pg_advisory_xact_lock` per tahun sehingga aman dari race condition.
 - **Nomor Kuitansi Unik:** Format `KW-2026-0001` dari tabel counter per tahun (tidak pernah dipakai ulang).
 - **Keamanan NIK & Foto:** NIK disamarkan di level database (`v_anggota_safe` / `v_transaksi_detail`) untuk non-admin dan di `audit_log`. Foto serah terima dikompres ke JPEG (maks. 1280px, kualitas 0.7) dan disimpan di bucket privat dengan signed URL 5 menit.
@@ -29,7 +29,7 @@ cp .env.example .env.local
 
 Isi variabel pada `.env.local`:
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` *(atau `NEXT_PUBLIC_SUPABASE_ANON_KEY` untuk format key lama)*
 - `SUPABASE_SERVICE_ROLE_KEY` *(hanya server, jangan beri prefix `NEXT_PUBLIC_`)*
 - `SEED_ADMIN_USERNAME`, `SEED_ADMIN_NAME`, `SEED_ADMIN_PASSWORD` *(min. 8 karakter)*
 - `CRON_SECRET` *(string acak panjang untuk cron backup mingguan)*
@@ -42,7 +42,8 @@ Jalankan migrasi di Supabase SQL Editor atau lewat Supabase CLI:
 2. `supabase/migrations/20260101000001_rpc_functions.sql`
 3. `supabase/migrations/20261229000100_penebusan_ringkas.sql` dan `20261229000200_hapus_batas_harian.sql`
 4. `supabase/migrations/20270102000000_multi_kelompok.sql`
-5. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
+5. `supabase/migrations/20270103000000_ketua_sekretaris_status_kelompok.sql`
+6. `supabase/seed.sql` (membuat musim 2026, pengaturan awal, dan jatah kelompok 92/92)
 
 Di dashboard Supabase → **Authentication → Providers → Email**:
 - Matikan **Allow new users to sign up** (tidak ada pendaftaran publik).
@@ -51,15 +52,18 @@ Di dashboard Supabase → **Authentication → Providers → Email**:
 ## 3. Membuat Akun Admin Pertama
 
 ```bash
-npx tsx scripts/seed-admin.ts
+npx tsx --env-file=.env.local scripts/seed-admin.ts
 ```
 
 Login pertama akan meminta admin mengganti password awal.
 
 ## Mengelola Beberapa Kelompok Tani
 
-- **Super admin** (admin pertama) melihat menu **Kelompok**. Admin biasa, bendahara, petugas, dan viewer hanya melihat data kelompoknya sendiri.
+- **Super admin** (admin pertama) melihat menu **Kelompok**. Pengguna lain hanya melihat data kelompoknya sendiri.
+- Super admin dapat mengaktifkan/menonaktifkan tiap kelompok, atau **Aktifkan Semua**. Pengguna kelompok nonaktif tidak bisa masuk; datanya tetap tersimpan.
 - Menambah kelompok: **Kelompok → Tambah Kelompok → Buka**, lalu atur harga di **Pengaturan**, buat akun pengurus di **Pengguna**, dan isi anggota di **Anggota**.
+- Di menu **Pengguna**, super admin dapat memilih kelompok lalu menambah atau menghapus akun tanpa berpindah kelompok. Admin biasa hanya mengelola kelompoknya sendiri.
+- Akun yang sudah pernah mencatat data tidak bisa dihapus (agar riwayat tetap jelas); nonaktifkan saja.
 - Satu akun hanya milik satu kelompok. Username harus unik di seluruh kelompok.
 - NIK, nomor anggota, dan nomor kuitansi unik per kelompok.
 - Super admin bekerja pada satu kelompok dalam satu waktu. Setelah berpindah, muat ulang tab lain yang masih terbuka dengan akun yang sama.
@@ -67,7 +71,7 @@ Login pertama akan meminta admin mengganti password awal.
 ### Memperbarui instalasi lama
 
 1. Buat backup lewat menu **Perawatan** atau dashboard Supabase.
-2. Jalankan `20270102000000_multi_kelompok.sql`, lalu langsung deploy kode terbaru.
+2. Jalankan `20270102000000_multi_kelompok.sql`, lalu `20270103000000_ketua_sekretaris_status_kelompok.sql`, kemudian deploy kode terbaru.
 3. Data lama masuk ke **Kelompok Tani 1** (ganti namanya di menu **Kelompok**). Admin aktif yang paling lama menjadi super admin.
 
 ## 4. Impor Data Lama / RDKK 2026
@@ -99,6 +103,19 @@ npm run build       # Build produksi
 ## 7. Panduan Singkat Pengurus
 
 - **Admin:** Kelola anggota, jatah, harga, musim baru, pengguna, audit log, backup, dan reset.
+- **Ketua & Sekretaris:** Catat penebusan, terima uang, kas, stok masuk, dan serah terima. Tidak bisa membatalkan transaksi atau mengubah anggota, harga, dan pengguna.
 - **Bendahara:** Catat penebusan, terima uang, catat kas masuk/keluar, batalkan transaksi yang belum diserahkan.
 - **Petugas:** Catat penebusan, catat stok masuk, serahkan pupuk + unggah foto bukti dari kamera HP.
 - **Viewer:** Lihat beranda dan laporan saja (NIK otomatis tersamar).
+
+## 8. Catatan Pembaruan
+
+- **Perbaikan bug keyboard mobile pada Modal:** `useEffect` *focus trap* di `Modal` (`src/components/ui/modal.tsx`) kini menyimpan `onClose` lewat ref dengan dependency `[open]` saja, sehingga keyboard HP tidak lagi tertutup setiap mengetik 1 karakter. Fokus awal juga diarahkan ke input pertama di `[data-modal-body]`.
+- **Audit & perbaikan mobile 360px + aksesibilitas:**
+  - Tambah `ConfirmModal` (mengganti semua `confirm()` bawaan browser) dan `PasswordInput` dengan tombol lihat/sembunyikan password.
+  - Tambah pratinjau thumbnail foto sebelum unggah di serah terima pupuk.
+  - Tambah kartu mobile di `Audit Log`, tab laporan *horizontal scrollable* dengan ARIA `tablist`/`tab`/`aria-selected`, serta `htmlFor`/`id` dan `aria-label` lengkap.
+  - Area sentuh tombol ikon dinaikkan ke `44×44px`, offset tombol sticky disesuaikan dengan `env(safe-area-inset-bottom)`, dan kontras tombol WhatsApp ditingkatkan ke `#166534` (WCAG AA).
+  - Tambah `aria-current="page"`, `role="alert"` pada banner offline, dan batas lebar desktop `max-w-7xl mx-auto`.
+- **Ringkasan status & urutan menu per peran:** Pengelompokan status bayar/serah terima per anggota (`src/lib/ringkasan-status.ts`, `src/components/ringkasan-status.tsx`) serta urutan tugas utama di navigasi sesuai peran pengguna (`src/lib/role-menu.ts`).
+- **Kompatibilitas env Supabase:** Helper Supabase (`client.ts`, `server.ts`, `middleware.ts`) mendukung `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sekaligus `NEXT_PUBLIC_SUPABASE_ANON_KEY`.

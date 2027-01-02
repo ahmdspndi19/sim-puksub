@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     // Pastikan profil aktif
     const { data: profile } = await admin
       .from("profiles")
-      .select("id, aktif, wajib_ganti_password")
+      .select("id, aktif, wajib_ganti_password, super_admin, kelompok:kelompok(aktif)")
       .eq("id", data.user.id)
       .single();
 
@@ -80,6 +80,15 @@ export async function POST(request: Request) {
       await supabase.auth.signOut();
       return NextResponse.json(
         { error: "Akun Anda sudah dinonaktifkan. Hubungi admin." },
+        { status: 403 }
+      );
+    }
+
+    const kelompok = profile.kelompok as unknown as { aktif: boolean } | null;
+    if (!profile.super_admin && !kelompok?.aktif) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        { error: "Kelompok tani Anda belum aktif. Hubungi admin." },
         { status: 403 }
       );
     }

@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { listPengguna } from "@/lib/pengguna";
+import { kelompokTujuan, listPengguna, punyaRiwayat } from "@/lib/pengguna";
 import { penggunaSchema, passwordSchema } from "@/lib/validation";
 import { usernameToEmail } from "@/lib/utils";
 
-export async function GET() {
+export async function GET(request: Request) {
   const current = await getCurrentUser();
   if (!current || current.profile.peran !== "admin") {
     return NextResponse.json({ error: "Hanya admin." }, { status: 403 });
   }
-  const { data, error } = await listPengguna(current.profile);
+  const { data, error } = await listPengguna(
+    current.profile,
+    new URL(request.url).searchParams.get("kelompok")
+  );
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data });
 }
@@ -32,6 +36,11 @@ export async function POST(request: Request) {
     }
 
     const { id, username, nama, peran, aktif, password } = parsed.data;
+    const kelompokId = kelompokTujuan(current.profile, parsed.data.kelompok_id);
+    // Jangan diam-diam menyimpan ke kelompok lain bila permintaan ditolak
+    if (parsed.data.kelompok_id && parsed.data.kelompok_id !== kelompokId) {
+      return NextResponse.json({ error: "Anda hanya dapat mengelola kelompok sendiri." }, { status: 403 });
+    }
     const admin = createAdminClient();
 
     if (id) {
@@ -59,7 +68,7 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (
         !target ||
-        target.kelompok_id !== current.profile.kelompok_id ||
+        target.kelompok_id !== kelompokId ||
         (target.super_admin && id !== current.userId)
       ) {
         return NextResponse.json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
@@ -115,7 +124,7 @@ export async function POST(request: Request) {
 
     const { error: insertErr } = await admin.from("profiles").insert({
       id: created.user.id,
-      kelompok_id: current.profile.kelompok_id,
+      kelompok_id: kelompokId,
       username,
       nama,
       peran,
@@ -128,6 +137,68 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ ok: true, id: created.user.id });
+  } catch {
+    return NextResponse.json({ error: "Terjadi kesalahan server." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const current = await getCurrentUser();
+    if (!current || current.profile.peran !== "admin") {
+      return NextResponse.json({ error: "Hanya admin yang dapat menghapus pengguna." }, { status: 403 });
+    }
+
+    const id = new URL(request.url).searchParams.get("id") ?? "";
+    if (!z.string().uuid().safeParse(id).success) {
+      return NextResponse.json({ error: "Pengguna tidak valid." }, { status: 400 });
+    }
+    if (id === current.userId) {
+      return NextResponse.json({ error: "Admin tidak dapat menghapus akunnya sendiri." }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    const { data: target } = await admin
+      .from("profiles")
+      .select("username, nama, peran, kelompok_id, super_admin")
+      .eq("id", id)
+      .maybeSingle();
+    if (
+      !target ||
+      target.super_admin ||
+      (!current.profile.super_admin && target.kelompok_id !== current.profile.kelompok_id)
+    ) {
+      return NextResponse.json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
+    }
+
+    if (await punyaRiwayat(id)) {
+      return NextResponse.json(
+        {
+          error:
+            "Pengguna ini sudah pernah mencatat data, jadi tidak bisa dihapus. Ubah statusnya menjadi Nonaktif agar tidak bisa masuk.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Profil ikut terhapus (on delete cascade)
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) {
+      return NextResponse.json({ error: "Gagal menghapus pengguna." }, { status: 500 });
+    }
+
+    await admin.from("login_attempts").delete().eq("username", target.username);
+    // Trigger audit tidak tahu pelaku pada operasi server, jadi dicatat di sini
+    await admin.from("audit_log").insert({
+      kelompok_id: target.kelompok_id,
+      user_id: current.userId,
+      aksi: "DELETE",
+      tabel: "profiles",
+      record_id: id,
+      data_lama: { username: target.username, nama: target.nama, peran: target.peran },
+    });
+
+    return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Terjadi kesalahan server." }, { status: 500 });
   }

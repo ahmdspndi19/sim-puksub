@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireOperasional } from "@/lib/auth";
 import { getBukuKas, getMusimList, resolveTahun } from "@/lib/data";
 import { KasClient } from "@/components/kas-client";
 
@@ -7,7 +7,7 @@ export default async function KasPage({
 }: {
   searchParams: Promise<{ tahun?: string }>;
 }) {
-  const { profile } = await requireUser();
+  const { profile } = await requireOperasional();
   const params = await searchParams;
   const musimList = await getMusimList();
   const tahun = await resolveTahun(params.tahun, musimList);

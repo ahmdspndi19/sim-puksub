@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "bendahara" | "petugas" | "viewer";
+export type UserRole = "admin" | "ketua" | "sekretaris" | "bendahara" | "petugas" | "viewer";
 
 export type JenisPupuk = "UREA" | "NPK";
 export type MusimTanam = "MT 1" | "MT 2" | "MT 3";
@@ -11,6 +11,7 @@ export interface Kelompok {
   id: string;
   nama: string;
   desa: string | null;
+  aktif?: boolean;
 }
 
 export interface Profile {
@@ -164,10 +165,12 @@ export interface RdkkImportRow {
 }
 
 export const PERMISSIONS: Record<string, UserRole[]> = {
-  lihat: ["admin", "bendahara", "petugas", "viewer"],
-  penebusan: ["admin", "bendahara", "petugas"],
-  kas: ["admin", "bendahara"],
-  stok: ["admin", "petugas"],
+  lihat: ["admin", "ketua", "sekretaris", "bendahara", "petugas", "viewer"],
+  // Menu Penebusan, Anggota, Stok, Kas. Viewer hanya Beranda dan Laporan.
+  operasional: ["admin", "ketua", "sekretaris", "bendahara", "petugas"],
+  penebusan: ["admin", "ketua", "sekretaris", "bendahara", "petugas"],
+  kas: ["admin", "ketua", "sekretaris", "bendahara"],
+  stok: ["admin", "ketua", "sekretaris", "petugas"],
   anggota: ["admin"],
   pengguna: ["admin"],
   batalkan: ["admin", "bendahara"],

@@ -14,12 +14,16 @@ export const getCurrentUser = cache(async (): Promise<{ userId: string; profile:
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "id, username, nama, peran, aktif, wajib_ganti_password, created_at, kelompok_id, super_admin, kelompok:kelompok(id, nama, desa)"
+      "id, username, nama, peran, aktif, wajib_ganti_password, created_at, kelompok_id, super_admin, kelompok:kelompok(id, nama, desa, aktif)"
     )
     .eq("id", userId)
     .single();
 
   if (!profile || !profile.aktif) return null;
+
+  // Kelompok nonaktif disembunyikan RLS (kelompok = null); super admin tetap boleh masuk
+  const kelompok = profile.kelompok as unknown as Profile["kelompok"];
+  if (!profile.super_admin && !kelompok?.aktif) return null;
 
   return {
     userId,
@@ -30,7 +34,8 @@ export const getCurrentUser = cache(async (): Promise<{ userId: string; profile:
 export async function requireUser(allowedRoles?: UserRole[]): Promise<{ userId: string; profile: Profile }> {
   const current = await getCurrentUser();
   if (!current) {
-    redirect("/login");
+    // "nonaktif" mencegah proxy memantulkan sesi yang masih ada kembali ke beranda
+    redirect("/login?nonaktif=1");
   }
   if (allowedRoles && !allowedRoles.includes(current.profile.peran)) {
     throw new Error("Anda tidak memiliki hak akses untuk melakukan tindakan ini.");
@@ -43,5 +48,12 @@ export async function requirePermission(action: keyof typeof PERMISSIONS) {
   if (!canPerform(current.profile.peran, action)) {
     throw new Error("Anda tidak memiliki hak akses untuk aksi ini.");
   }
+  return current;
+}
+
+/** Halaman operasional: peran tanpa akses (viewer) dikembalikan ke beranda. */
+export async function requireOperasional() {
+  const current = await requireUser();
+  if (!canPerform(current.profile.peran, "operasional")) redirect("/");
   return current;
 }

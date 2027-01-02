@@ -1,6 +1,9 @@
 "use client";
 
+import { TUGAS_PERAN } from "@/lib/role-menu";
+import type { UserRole } from "@/lib/types";
 import * as React from "react";
+import { buatRingkasanStatus, KELOMPOK_STATUS } from "@/lib/ringkasan-status";
 import Link from "next/link";
 import {
   Users,
@@ -24,13 +27,17 @@ import { formatRupiah, formatTanggal } from "@/lib/utils";
 import type { AnggotaRingkas, TransaksiDetail } from "@/lib/types";
 
 export function BerandaClient({
+  peran,
   tahun,
   anggota,
   transaksi,
   jatahKelompok,
   stok,
+  bolehOperasional,
 }: {
+  peran: UserRole;
   tahun: number;
+  bolehOperasional: boolean;
   anggota: AnggotaRingkas[];
   transaksi: TransaksiDetail[];
   jatahKelompok: { urea_karung: number; npk_karung: number } | null;
@@ -52,6 +59,8 @@ export function BerandaClient({
   const tindakLanjut = aktifTrx.filter(
     (t) => t.status_bayar !== "Sudah" || t.status_terima !== "Sudah"
   );
+
+  const ringkasanStatus = buatRingkasanStatus(anggota, transaksi);
 
   const realisasiData = (["UREA", "NPK"] as const).map((jenis) => {
     const dibagi = anggota.reduce(
@@ -88,23 +97,35 @@ export function BerandaClient({
             Ringkasan penyaluran pupuk subsidi kelompok tani.
           </p>
         </div>
-        <Link
-          href={`/penebusan?tahun=${tahun}`}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#1f4d2e] px-4 text-sm font-medium text-white hover:bg-[#173b23]"
-        >
-          Catat Penebusan
-          <ArrowRight className="h-4 w-4" />
-        </Link>
       </div>
+
+      <nav aria-labelledby="tugas-utama">
+        <h2 id="tugas-utama" className="mb-2 text-lg font-bold">Mau melakukan apa?</h2>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {TUGAS_PERAN[peran].map((t) => (
+            <li key={t.href}>
+              <Link
+                href={`${t.href}?tahun=${tahun}`}
+                className="flex min-h-[64px] items-center justify-between gap-3 rounded-xl bg-[#1f4d2e] px-4 py-3 font-semibold text-white hover:bg-[#173b23]"
+              >
+                {t.label}
+                <ArrowRight className="h-6 w-6 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {/* Peringatan penting */}
       {perluCek.length > 0 && (
         <div className="rounded-xl border border-[#fcd34d] bg-[#fef3c7] p-3.5 text-sm text-[#92400e]">
           <strong>Perlu Konfirmasi Jatah:</strong> Terdapat {perluCek.length} anggota yang
           ditandai perlu dicek ke catatan asli ({perluCek.map((p) => p.nama).join(", ")}).{" "}
-          <Link href={`/anggota?tahun=${tahun}`} className="underline font-semibold">
-            Buka daftar anggota
-          </Link>
+          {bolehOperasional && (
+            <Link href={`/anggota?tahun=${tahun}`} className="underline font-semibold">
+              Buka daftar anggota
+            </Link>
+          )}
         </div>
       )}
 
@@ -114,9 +135,11 @@ export function BerandaClient({
           <span>
             <strong>Stok Menipis:</strong> UREA tersisa {stok.UREA.tersedia} karung, NPK
             tersisa {stok.NPK.tersedia} karung.{" "}
-            <Link href={`/stok?tahun=${tahun}`} className="underline font-semibold">
-              Catat stok masuk
-            </Link>
+            {bolehOperasional && (
+              <Link href={`/stok?tahun=${tahun}`} className="underline font-semibold">
+                Catat stok masuk
+              </Link>
+            )}
           </span>
         </div>
       )}
@@ -158,6 +181,33 @@ export function BerandaClient({
           </div>
         </Card>
       </div>
+
+      {/* Status bayar dan serah terima per anggota */}
+      <Card>
+        <h2 className="mb-3 text-base font-bold text-[#1d2a1a]">Status Anggota ({tahun})</h2>
+        <ul className="divide-y divide-[#e8ede5]">
+          {KELOMPOK_STATUS.map(({ key, judul }) => {
+            const rows = ringkasanStatus[key];
+            const total = rows.reduce((s, r) => s + r.total, 0);
+            return (
+              <li key={key} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="text-sm">
+                  <div className="font-semibold">{judul}</div>
+                  {total > 0 && <div className="text-[#5b6b56]">{formatRupiah(total)}</div>}
+                </div>
+                <div className="shrink-0 text-lg font-bold">{rows.length} orang</div>
+              </li>
+            );
+          })}
+        </ul>
+        <Link
+          href={`/laporan?tahun=${tahun}&tab=status`}
+          className="mt-2 inline-flex min-h-[48px] items-center gap-2 font-semibold text-[#1f4d2e] underline"
+        >
+          Lihat daftar nama
+          <ArrowRight className="h-5 w-5" />
+        </Link>
+      </Card>
 
       {/* Realisasi terhadap jatah */}
       <Card>
@@ -209,12 +259,14 @@ export function BerandaClient({
           <h2 className="text-base font-bold text-[#1d2a1a]">
             Perlu Ditindaklanjuti ({tindakLanjut.length})
           </h2>
-          <Link
-            href={`/penebusan?tahun=${tahun}`}
-            className="text-sm font-medium text-[#1f4d2e] hover:underline"
-          >
-            Lihat semua
-          </Link>
+          {bolehOperasional && (
+            <Link
+              href={`/penebusan?tahun=${tahun}`}
+              className="text-sm font-medium text-[#1f4d2e] hover:underline"
+            >
+              Lihat semua
+            </Link>
+          )}
         </div>
 
         {tindakLanjut.length === 0 ? (
@@ -223,7 +275,7 @@ export function BerandaClient({
           </p>
         ) : (
           <div className="space-y-2 md:space-y-0">
-            <div className="hidden overflow-x-auto md:block">
+            <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">

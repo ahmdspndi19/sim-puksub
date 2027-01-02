@@ -6,11 +6,14 @@ import { downloadExcelBrowser } from "@/lib/excel";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
 import type { AnggotaRingkas, KasItem, StokMasukItem, TransaksiDetail } from "@/lib/types";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
+import { RingkasanStatusAnggota } from "@/components/ringkasan-status";
+import { buatRingkasanStatus, KELOMPOK_STATUS } from "@/lib/ringkasan-status";
 
-type TabKey = "realisasi" | "tunggakan" | "kas" | "penjualan" | "stok" | "tandaterima";
+type TabKey = "realisasi" | "tunggakan" | "kas" | "penjualan" | "stok" | "tandaterima" | "status";
 
 export function LaporanClient({
   tahun,
+  tabAwal,
   anggota,
   transaksi,
   kasItems,
@@ -18,6 +21,7 @@ export function LaporanClient({
   stokRingkasan,
 }: {
   tahun: number;
+  tabAwal?: "status";
   anggota: AnggotaRingkas[];
   transaksi: TransaksiDetail[];
   kasItems: KasItem[];
@@ -27,7 +31,7 @@ export function LaporanClient({
     NPK: { masuk: number; diserahkan: number; tersedia: number };
   };
 }) {
-  const [tab, setTab] = React.useState<TabKey>("realisasi");
+  const [tab, setTab] = React.useState<TabKey>(tabAwal ?? "realisasi");
   const [tglMulai, setTglMulai] = React.useState(`${tahun}-01-01`);
   const [tglSelesai, setTglSelesai] = React.useState(`${tahun}-12-31`);
 
@@ -37,6 +41,8 @@ export function LaporanClient({
   const tunggakan = transaksi.filter(
     (t) => !t.dibatalkan_pada && (t.status_bayar !== "Sudah" || t.status_terima !== "Sudah")
   );
+
+  const ringkasanStatus = buatRingkasanStatus(anggota, transaksi);
 
   function exportAllExcel() {
     downloadExcelBrowser(`laporan-pupuktani-${tahun}.xlsx`, [
@@ -53,6 +59,20 @@ export function LaporanClient({
           "NPK Tebus": a.npk_ditebus,
           "NPK Sisa": a.npk_sisa,
         })),
+      },
+      {
+        name: "Status Anggota",
+        rows: KELOMPOK_STATUS.flatMap(({ key, judul }) =>
+          ringkasanStatus[key].map((r) => ({
+            Status: judul,
+            No: r.no_anggota ?? "",
+            Nama: r.nama,
+            "Urea (krg)": r.urea,
+            "NPK (krg)": r.npk,
+            Total: r.total,
+            Kuitansi: r.kuitansi.join(", "),
+          }))
+        ),
       },
       {
         name: "Tunggakan & Belum Ambil",
@@ -109,6 +129,7 @@ export function LaporanClient({
 
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: "realisasi", label: "Realisasi Anggota" },
+    { key: "status", label: "Status Anggota" },
     { key: "tunggakan", label: "Tunggakan & Belum Ambil" },
     { key: "kas", label: "Buku Kas" },
     { key: "penjualan", label: "Rekap Penjualan" },
@@ -193,8 +214,10 @@ export function LaporanClient({
           </h2>
         </div>
 
+        {tab === "status" && <RingkasanStatusAnggota data={ringkasanStatus} />}
+
         {tab === "realisasi" && (
-          <div className="overflow-x-auto">
+          <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -227,7 +250,7 @@ export function LaporanClient({
         )}
 
         {tab === "tunggakan" && (
-          <div className="overflow-x-auto">
+          <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -268,7 +291,7 @@ export function LaporanClient({
         )}
 
         {tab === "kas" && (
-          <div className="overflow-x-auto">
+          <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -304,7 +327,7 @@ export function LaporanClient({
               Periode {formatTanggal(tglMulai)} s/d {formatTanggal(tglSelesai)} · Total:{" "}
               <span className="text-[#1f4d2e]">{formatRupiah(totalPenjualan)}</span>
             </div>
-            <div className="overflow-x-auto">
+            <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -347,7 +370,7 @@ export function LaporanClient({
                 </div>
               ))}
             </div>
-            <div className="overflow-x-auto">
+            <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -375,7 +398,7 @@ export function LaporanClient({
         )}
 
         {tab === "tandaterima" && (
-          <div className="overflow-x-auto">
+          <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-[#f4f6f1] text-left">

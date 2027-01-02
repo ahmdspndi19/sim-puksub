@@ -141,6 +141,12 @@ describe("Keamanan & utilitas", () => {
     expect(canPerform("petugas", "kas")).toBe(false);
     expect(canPerform("viewer", "penebusan")).toBe(false);
     expect(canPerform("viewer", "lihat")).toBe(true);
+    expect(canPerform("viewer", "operasional")).toBe(false);
+    expect(canPerform("petugas", "operasional")).toBe(true);
+    for (const peran of ["ketua", "sekretaris"] as const) {
+      for (const aksi of ["penebusan", "kas", "stok"]) expect(canPerform(peran, aksi)).toBe(true);
+      for (const aksi of ["anggota", "pengguna", "batalkan"]) expect(canPerform(peran, aksi)).toBe(false);
+    }
   });
 
   it("memvalidasi username, password, NIK, dan konfirmasi reset", () => {

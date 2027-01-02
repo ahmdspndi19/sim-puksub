@@ -11,7 +11,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
       primary: "bg-[#1f4d2e] text-white hover:bg-[#173b23] disabled:bg-[#7f9685]",
       secondary: "bg-[#3f7a4c] text-white hover:bg-[#32633c] disabled:bg-[#8fb096]",
-      outline: "border border-[#b9c4b3] bg-white text-[#1d2a1a] hover:bg-[#eef2ea]",
+      outline: "border border-[#6f7f6a] bg-white text-[#1d2a1a] hover:bg-[#eef2ea]",
       danger: "bg-[#a12622] text-white hover:bg-[#851f1b] disabled:bg-[#c88a87]",
       ghost: "bg-transparent text-[#1d2a1a] hover:bg-[#e8ede5]",
     };
@@ -44,7 +44,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "min-h-[48px] md:min-h-[44px] w-full rounded-lg border border-[#b9c4b3] bg-white px-3 text-base md:text-sm text-[#1d2a1a] placeholder:text-[#7c8a77] focus:border-[#1f4d2e] focus:outline-none focus:ring-2 focus:ring-[#3f7a4c]/30 disabled:bg-[#eef2ea]",
+      "min-h-[48px] md:min-h-[44px] w-full rounded-lg border border-[#6f7f6a] bg-white px-3 text-base text-[#1d2a1a] placeholder:text-[#5b6b56] focus:border-[#1f4d2e] focus:outline-none focus:ring-2 focus:ring-[#3f7a4c]/30 disabled:bg-[#eef2ea]",
       className
     )}
     {...props}
@@ -59,7 +59,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      "min-h-[48px] md:min-h-[44px] w-full rounded-lg border border-[#b9c4b3] bg-white px-3 text-base md:text-sm text-[#1d2a1a] focus:border-[#1f4d2e] focus:outline-none focus:ring-2 focus:ring-[#3f7a4c]/30 disabled:bg-[#eef2ea]",
+      "min-h-[48px] md:min-h-[44px] w-full rounded-lg border border-[#6f7f6a] bg-white px-3 text-base text-[#1d2a1a] focus:border-[#1f4d2e] focus:outline-none focus:ring-2 focus:ring-[#3f7a4c]/30 disabled:bg-[#eef2ea]",
       className
     )}
     {...props}
@@ -76,7 +76,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "min-h-[88px] w-full rounded-lg border border-[#b9c4b3] bg-white p-3 text-base md:text-sm text-[#1d2a1a] placeholder:text-[#7c8a77] focus:border-[#1f4d2e] focus:outline-none focus:ring-2 focus:ring-[#3f7a4c]/30 disabled:bg-[#eef2ea]",
+      "min-h-[88px] w-full rounded-lg border border-[#6f7f6a] bg-white p-3 text-base text-[#1d2a1a] placeholder:text-[#5b6b56] focus:border-[#1f4d2e] focus:outline-none focus:ring-2 focus:ring-[#3f7a4c]/30 disabled:bg-[#eef2ea]",
       className
     )}
     {...props}

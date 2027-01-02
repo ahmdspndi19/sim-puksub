@@ -12,7 +12,7 @@ import { LaporanClient } from "@/components/laporan-client";
 export default async function LaporanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tahun?: string }>;
+  searchParams: Promise<{ tahun?: string; tab?: string }>;
 }) {
   await requireUser();
   const params = await searchParams;
@@ -29,6 +29,7 @@ export default async function LaporanPage({
   return (
     <LaporanClient
       tahun={tahun}
+      tabAwal={params.tab === "status" ? "status" : undefined}
       anggota={anggota}
       transaksi={transaksi}
       kasItems={kas.items}

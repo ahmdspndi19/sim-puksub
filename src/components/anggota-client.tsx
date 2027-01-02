@@ -407,7 +407,7 @@ export function AnggotaClient({
               aria-label="Filter status anggota"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "semua" | "aktif" | "nonaktif" | "cek")}
-              className="min-h-[48px] rounded-lg border border-[#b9c4b3] bg-white px-3 text-base text-[#1d2a1a] md:min-h-[44px] md:text-sm"
+              className="min-h-[48px] rounded-lg border border-[#6f7f6a] bg-white px-3 text-base text-[#1d2a1a] md:min-h-[44px] md:text-sm"
             >
               <option value="semua">Semua Status</option>
               <option value="aktif">Aktif</option>
@@ -434,7 +434,7 @@ export function AnggotaClient({
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto lg:block">
+            <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="hidden overflow-x-auto lg:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
@@ -462,7 +462,7 @@ export function AnggotaClient({
                           {a.nama}
                         </Link>
                         {a.perlu_cek_jatah && (
-                          <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-[#fef3c7] px-1.5 py-0.5 text-[11px] font-medium text-[#92400e] ml-2">
+                          <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-[#fef3c7] px-1.5 py-0.5 text-xs font-medium text-[#92400e] ml-2">
                             <AlertTriangle className="h-3 w-3" />
                             Perlu cek
                           </div>

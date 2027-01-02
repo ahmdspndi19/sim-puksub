@@ -99,9 +99,11 @@ export const pengaturanSchema = z.object({
 
 export const penggunaSchema = z.object({
   id: z.string().uuid().optional(),
+  /** Hanya dipakai super admin untuk memilih kelompok tujuan */
+  kelompok_id: z.string().uuid().optional(),
   username: usernameSchema,
   nama: z.string().trim().min(1, "Nama wajib diisi.").max(120),
-  peran: z.enum(["admin", "bendahara", "petugas", "viewer"]),
+  peran: z.enum(["admin", "ketua", "sekretaris", "bendahara", "petugas", "viewer"]),
   aktif: z.boolean().default(true),
   password: z.string().optional(),
 });

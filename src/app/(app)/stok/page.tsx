@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireOperasional } from "@/lib/auth";
 import { getMusimList, getStokSummary, resolveTahun } from "@/lib/data";
 import { StokClient } from "@/components/stok-client";
 
@@ -7,7 +7,7 @@ export default async function StokPage({
 }: {
   searchParams: Promise<{ tahun?: string }>;
 }) {
-  const { profile } = await requireUser();
+  const { profile } = await requireOperasional();
   const params = await searchParams;
   const musimList = await getMusimList();
   const tahun = await resolveTahun(params.tahun, musimList);

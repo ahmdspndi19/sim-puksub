@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircle, AlertTriangle } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { requireOperasional } from "@/lib/auth";
 import { getAnggotaRingkasList, getMusimList, getTransaksiList, resolveTahun } from "@/lib/data";
 import { Badge, Card } from "@/components/ui/primitives";
 import { buildWhatsAppUrl, formatRupiah, formatTanggal } from "@/lib/utils";
@@ -13,7 +13,7 @@ export default async function AnggotaDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tahun?: string }>;
 }) {
-  await requireUser();
+  await requireOperasional();
   const { id } = await params;
   const sp = await searchParams;
   const musimList = await getMusimList();
@@ -112,7 +112,7 @@ export default async function AnggotaDetailPage({
       {/* Rincian RDKK per MT */}
       <Card>
         <h2 className="mb-3 text-base font-bold">Rincian Kebutuhan RDKK ({tahun})</h2>
-        <div className="overflow-x-auto">
+        <div data-tabel tabIndex={0} role="region" aria-label="Tabel data" className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[#e8ede5] text-left text-[#5b6b56]">
