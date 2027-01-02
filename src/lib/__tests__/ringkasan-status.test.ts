@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buatRingkasanStatus } from "../ringkasan-status";
+import { buatRingkasanStatus, hitungProgresAnggota } from "../ringkasan-status";
 import type { AnggotaRingkas, TransaksiDetail } from "../types";
 
 const a = (id: string, aktif = true) =>
@@ -34,5 +34,15 @@ describe("buatRingkasanStatus", () => {
     expect(nama(r.belumBayar)).toEqual(["utang"]);
     expect(nama(r.belumPernah)).toEqual(["batal", "kosong", "tercatat"]);
     expect(nama(r.tebusanTertunda)).toEqual(["campur"]);
+  });
+});
+
+describe("hitungProgresAnggota", () => {
+  it("menghitung tiap anggota tepat sekali", () => {
+    const r = hitungProgresAnggota(
+      [a("lunas"), a("bayar"), a("utang"), a("kosong"), a("nonaktif", false)],
+      [t("lunas", "Sudah", "Sudah"), t("bayar", "Sudah", "Belum"), t("utang", "Belum", "Sudah"), t("utang", "Sudah", "Belum")]
+    );
+    expect(r).toEqual({ selesai: 1, menungguAmbil: 1, kasbon: 1, belumDibayar: 0, belumMenebus: 1, total: 4 });
   });
 });

@@ -182,7 +182,7 @@ export function AppShell({
           <Logo />
           <div className="min-w-0">
             <div className="text-base font-bold leading-tight">{IDENTITAS.namaRingkas}</div>
-            <div className="truncate text-xs text-white/80" title={namaKelompok}>{namaKelompok}</div>
+            <div className="line-clamp-2 text-xs text-white/80" title={namaKelompok}>{namaKelompok}</div>
           </div>
         </div>
 

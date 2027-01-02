@@ -113,3 +113,28 @@ export const KELOMPOK_STATUS: Array<{
     keterangan: "Anggota sudah pernah bayar, tetapi ada tebusan lain yang belum dibayar dan belum diserahkan.",
   },
 ];
+
+export type StatusAnggota = "selesai" | "menungguAmbil" | "kasbon" | "belumDibayar" | "belumMenebus";
+
+/** Tiap anggota masuk tepat satu status, sehingga jumlahnya sama dengan total anggota. */
+export function hitungProgresAnggota(
+  anggota: AnggotaRingkas[],
+  transaksi: TransaksiDetail[]
+): Record<StatusAnggota, number> & { total: number } {
+  const aktif = transaksi.filter((t) => !t.dibatalkan_pada);
+  const ids = new Set([...anggota.filter((a) => a.aktif).map((a) => a.id), ...aktif.map((t) => t.anggota_id)]);
+  const hasil = { selesai: 0, menungguAmbil: 0, kasbon: 0, belumDibayar: 0, belumMenebus: 0, total: ids.size };
+
+  for (const id of ids) {
+    const milik = aktif.filter((t) => t.anggota_id === id);
+    const ada = (bayar: boolean, ambil: boolean) =>
+      milik.some((t) => (t.status_bayar === "Sudah") === bayar && (t.status_terima === "Sudah") === ambil);
+    // Urutan menentukan prioritas bila satu anggota punya beberapa tebusan
+    if (!milik.length) hasil.belumMenebus++;
+    else if (ada(false, true)) hasil.kasbon++;
+    else if (ada(true, false)) hasil.menungguAmbil++;
+    else if (ada(false, false)) hasil.belumDibayar++;
+    else hasil.selesai++;
+  }
+  return hasil;
+}

@@ -3,8 +3,8 @@ import { IDENTITAS } from "@/lib/identitas";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${IDENTITAS.nama} | ${IDENTITAS.kelompok}`,
-    short_name: IDENTITAS.kelompokRingkas,
+    name: IDENTITAS.nama,
+    short_name: IDENTITAS.namaRingkas,
     description: IDENTITAS.deskripsi,
     start_url: "/",
     display: "standalone",

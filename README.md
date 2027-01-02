@@ -1,8 +1,10 @@
-# Layanan Pupuk Subsidi — Kelompok Tani Cahaya Baru
+# Layanan Pupuk Subsidi Kelompok Tani
 
 Nama lama proyek: PupukTani (masih dipakai pada domain login `@pupuktani.local`, database, dan isi backup; jangan diganti).
 
 ## Identitas & Tampilan
+
+- Beranda: Perlu tindakan, Progres anggota (tiap anggota dihitung sekali), Uang, Stok dan jatah, lalu Pintasan menu (hanya HP).
 
 - Nama aplikasi dan kelompok diatur di `src/lib/identitas.ts`.
 - Logo: `public/icon.svg`, beserta `icon-192.png`, `icon-512.png`, dan `apple-touch-icon.png` (buat ulang PNG bila logo diganti).

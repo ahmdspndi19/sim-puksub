@@ -23,4 +23,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Jangan mengubah migrasi lama atau menjalankannya ulang; buat file migrasi baru.
 - Mutasi transaksi lewat RPC Postgres. Data tiap kelompok tani harus tetap terpisah (`kelompok_id`, RLS).
 - UI berbahasa Indonesia, mengutamakan HP, dan ramah pengguna lanjut usia (huruf besar, target sentuh minimal 48px).
-- Identitas: "Layanan Pupuk Subsidi", Kelompok Tani Cahaya Baru. Pakai `src/lib/identitas.ts` dan `components/logo.tsx`; jangan menulis nama langsung di komponen. Jangan ganti domain `@pupuktani.local`.
+- Identitas: "Layanan Pupuk Subsidi"; nama kelompok selalu dari database. Pakai `src/lib/identitas.ts` dan `components/logo.tsx`; jangan menulis nama langsung di komponen. Jangan ganti domain `@pupuktani.local`.

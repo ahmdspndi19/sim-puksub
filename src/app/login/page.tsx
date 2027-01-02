@@ -43,7 +43,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center bg-[#1f4d2e] px-5 pt-[calc(28px+env(safe-area-inset-top))] pb-14 text-center text-white md:rounded-t-2xl">
           <Logo className="mb-3 h-20 w-20 border-2 border-white/40" />
           <h1 className="text-2xl font-bold">{IDENTITAS.nama}</h1>
-          <p className="mt-1 text-base text-white/90">{IDENTITAS.kelompok}</p>
+          <p className="mt-1 text-base text-white/90">{IDENTITAS.slogan}</p>
         </div>
 
         <div className="-mt-8 px-4 pb-6">

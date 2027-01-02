@@ -3,10 +3,10 @@ import "./globals.css";
 import { IDENTITAS } from "@/lib/identitas";
 
 export const metadata: Metadata = {
-  title: `${IDENTITAS.nama} | ${IDENTITAS.kelompok}`,
+  title: IDENTITAS.nama,
   description: IDENTITAS.deskripsi,
   applicationName: IDENTITAS.nama,
-  appleWebApp: { capable: true, title: IDENTITAS.kelompokRingkas },
+  appleWebApp: { capable: true, title: IDENTITAS.namaRingkas },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   manifest: "/manifest.webmanifest",
 };
